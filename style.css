@@ -85,3 +85,23 @@ footer b { color: #8abfe8; font-weight: 500; }
 .memory-item span { color:#c4d1df; font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
 .memory-item button { flex-shrink:0; padding:6px 8px; color:#ffb7b7; border-color:rgba(255,120,120,.25); background:rgba(180,55,55,.1); }
 .memory-empty { color:#71859b; font-size:10px; text-align:center; padding:8px 0; }
+
+/* Assistant Markdown formatting */
+.message-content { min-width: 0; max-width: 100%; }
+.message-text { margin-top: 5px; color: #c4d1df; font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
+.user-message .message-text { text-align: right; white-space: pre-wrap; }
+.message-text p { margin: 0 0 8px; color: inherit; font-size: inherit; line-height: inherit; }
+.message-text p:last-child { margin-bottom: 0; }
+.message-text strong { color: #f0f8ff; font-weight: 800; }
+.message-text em { color: #d7eaff; }
+.message-text h1, .message-text h2, .message-text h3 { margin: 10px 0 5px; color: #eaf7ff; line-height: 1.35; letter-spacing: 0; }
+.message-text h1 { font-size: 16px; }
+.message-text h2 { font-size: 14px; }
+.message-text h3 { font-size: 12px; }
+.message-text ul, .message-text ol { margin: 5px 0 8px; padding-left: 20px; }
+.message-text li { margin: 3px 0; padding-left: 2px; }
+.message-text blockquote { margin: 7px 0; padding: 5px 9px; border-left: 2px solid var(--cyan); color: #a9c6dd; background: rgba(22,140,255,.07); }
+.message-text code { padding: 2px 4px; border-radius: 4px; color: #9ce6ff; background: rgba(3,9,17,.8); font-family: "DM Mono", monospace; font-size: .95em; }
+.message-text pre { max-width: 100%; overflow-x: auto; margin: 8px 0; padding: 10px; border: 1px solid rgba(117,169,214,.16); border-radius: 8px; background: rgba(3,9,17,.75); white-space: pre; }
+.message-text pre code { padding: 0; background: transparent; }
+.message-text del { color: #91a2b6; }
