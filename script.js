@@ -38,7 +38,7 @@ function renderMarkdown(markdown) {
     safe = safe.replace(/__([^_]+)__/g, "<strong>$1</strong>");
     safe = safe.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
     safe = safe.replace(/~~([^~]+)~~/g, "<del>$1</del>");
-    safe = safe.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     return safe;
   };
   const flushParagraph = () => {
