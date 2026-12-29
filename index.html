@@ -60,7 +60,17 @@
       <p class="privacy-note">Messages are processed by Cloudflare Workers AI. Chat history stays in this browser session.</p>
     </section>
 
-    <footer><span>POWERED BY <b>DECEE NEXUS</b></span><span>BUILD 0.2.0</span></footer>
+    <section class="memory-panel" aria-label="Saved memories">
+      <div class="memory-heading"><span>MEMORY BANK</span><span id="memory-count">0 / 30</span></div>
+      <p class="memory-help">Save details you want DECEESPHERE to remember on this device.</p>
+      <form class="memory-form" id="memory-form">
+        <input id="memory-input" type="text" maxlength="240" placeholder="e.g. I prefer simple explanations..." aria-label="Memory to save">
+        <button type="submit">SAVE</button>
+      </form>
+      <div class="memory-list" id="memory-list"><p class="memory-empty">Loading saved memories...</p></div>
+      <p class="privacy-note">Memories are stored in Cloudflare KV and linked to this browser. This is device-level memory, not a private account login.</p>
+    </section>
+    <footer><span>POWERED BY <b>DECEE NEXUS</b></span><span>BUILD 0.3.0</span></footer>
   </main>
   <script src="script.js"></script>
 </body>
