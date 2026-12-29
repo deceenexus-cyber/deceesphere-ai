@@ -106,9 +106,18 @@ export default {
         chat_template_kwargs: { enable_thinking: false }
       });
 
-      const reply = typeof result?.response === "string" ? result.response.trim() : "";
+      // Gemma's chat-completion response uses choices[0].message.content.
+      // Keep result.response as a fallback for models using the Workers AI legacy shape.
+      const reply = (
+        result?.choices?.[0]?.message?.content ??
+        result?.response ??
+        result?.output_text ??
+        ""
+      ).trim();
+
       if (!reply) {
-        return json({ error: "The AI model returned an empty response. Please try again." }, 502, origin);
+        console.error("Workers AI returned no text. Result keys:", Object.keys(result || {}));
+        return json({ error: "The AI model did not provide text. Please try again." }, 502, origin);
       }
       return json({ reply, model: MODEL }, 200, origin);
     } catch (error) {
