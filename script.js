@@ -1,4 +1,5 @@
-const API_URL = "https://deceesphere-ai-api.deceenexus.workers.dev/chat";
+const API_BASE = "https://deceesphere-ai-api.deceenexus.workers.dev";
+const API_URL = `${API_BASE}/chat`;
 
 const form = document.querySelector("#chat-form");
 const input = document.querySelector("#message-input");
@@ -7,8 +8,18 @@ const micButton = document.querySelector("#mic-button");
 const micLabel = document.querySelector("#mic-label");
 const stateLabel = document.querySelector("#assistant-state");
 const sendButton = form.querySelector(".send-button");
+const memoryForm = document.querySelector("#memory-form");
+const memoryInput = document.querySelector("#memory-input");
+const memoryList = document.querySelector("#memory-list");
+const memoryCount = document.querySelector("#memory-count");
 
 let conversationHistory = [];
+let savedMemories = [];
+let deviceId = localStorage.getItem("deceesphere_device_id");
+if (!deviceId) {
+  deviceId = crypto.randomUUID();
+  localStorage.setItem("deceesphere_device_id", deviceId);
+}
 
 function addMessage(text, sender) {
   const article = document.createElement("article");
@@ -36,51 +47,113 @@ function speak(text) {
   window.speechSynthesis.speak(utterance);
 }
 
+async function requestMemory(path = "", options = {}) {
+  const response = await fetch(`${API_BASE}/memory${path}`, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Memory request failed.");
+  return data;
+}
+
+function renderMemories() {
+  memoryCount.textContent = `${savedMemories.length} / 30`;
+  memoryList.replaceChildren();
+  if (!savedMemories.length) {
+    const empty = document.createElement("p");
+    empty.className = "memory-empty";
+    empty.textContent = "No memories saved yet.";
+    memoryList.append(empty);
+    return;
+  }
+  savedMemories.forEach(memory => {
+    const row = document.createElement("div");
+    row.className = "memory-item";
+    const text = document.createElement("span");
+    text.textContent = memory.text;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "DELETE";
+    remove.setAttribute("aria-label", "Delete memory");
+    remove.addEventListener("click", async () => {
+      remove.disabled = true;
+      try {
+        const data = await requestMemory(`?deviceId=${encodeURIComponent(deviceId)}`, {
+          method: "DELETE",
+          body: JSON.stringify({ id: memory.id })
+        });
+        savedMemories = data.memories || [];
+        renderMemories();
+      } catch (error) {
+        remove.disabled = false;
+        addMessage(`I couldn't delete that memory: ${error.message}`, "assistant");
+      }
+    });
+    row.append(text, remove);
+    memoryList.append(row);
+  });
+}
+
+async function loadMemories() {
+  try {
+    const data = await requestMemory(`?deviceId=${encodeURIComponent(deviceId)}`);
+    savedMemories = data.memories || [];
+    renderMemories();
+  } catch (error) {
+    memoryList.textContent = "Memory is temporarily unavailable. Please refresh.";
+    memoryCount.textContent = "OFFLINE";
+  }
+}
+
+memoryForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const memory = memoryInput.value.trim();
+  if (!memory) return;
+  const saveButton = memoryForm.querySelector("button");
+  saveButton.disabled = true;
+  try {
+    const data = await requestMemory(`?deviceId=${encodeURIComponent(deviceId)}`, {
+      method: "POST",
+      body: JSON.stringify({ memory })
+    });
+    savedMemories = data.memories || [];
+    renderMemories();
+    memoryInput.value = "";
+    addMessage(data.message || "Memory saved. I'll use it when relevant in future chats on this device.", "assistant");
+  } catch (error) {
+    addMessage(`I couldn't save that memory: ${error.message}`, "assistant");
+  } finally {
+    saveButton.disabled = false;
+  }
+});
+
 async function sendMessage(message) {
   const clean = message.trim();
   if (!clean || sendButton.disabled) return;
-
   addMessage(clean, "user");
   input.value = "";
   input.disabled = true;
   sendButton.disabled = true;
   stateLabel.textContent = "THINKING...";
-
-  const outgoingHistory = [
-    ...conversationHistory,
-    { role: "user", content: clean }
-  ].slice(-8);
+  const outgoingHistory = [...conversationHistory, { role: "user", content: clean }].slice(-8);
 
   try {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: outgoingHistory })
+      body: JSON.stringify({ messages: outgoingHistory, deviceId })
     });
-
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data.error || `Request failed (${response.status}).`);
-    }
-    if (typeof data.reply !== "string" || !data.reply.trim()) {
-      throw new Error("The AI returned an empty response. Please try again.");
-    }
-
+    if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+    if (typeof data.reply !== "string" || !data.reply.trim()) throw new Error("The AI returned an empty response. Please try again.");
     const reply = data.reply.trim();
-    conversationHistory = [
-      ...outgoingHistory,
-      { role: "assistant", content: reply }
-    ].slice(-8);
-
+    conversationHistory = [...outgoingHistory, { role: "assistant", content: reply }].slice(-8);
     addMessage(reply, "assistant");
     stateLabel.textContent = "AI READY";
     speak(reply);
   } catch (error) {
-    const message = error.message || "Connection failed.";
-    addMessage(
-      `I couldn't reach my AI brain: ${message} If you're using SPCK preview and this continues, tell me so I can check its connection permissions.`,
-      "assistant"
-    );
+    addMessage(`I couldn't reach my AI brain: ${error.message}`, "assistant");
     stateLabel.textContent = "CONNECTION ISSUE";
   } finally {
     input.disabled = false;
@@ -89,7 +162,7 @@ async function sendMessage(message) {
   }
 }
 
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", event => {
   event.preventDefault();
   sendMessage(input.value);
 });
@@ -100,47 +173,38 @@ if (SpeechRecognition) {
   recognition.lang = navigator.language || "en-US";
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
-
   micButton.addEventListener("click", () => {
     try {
       recognition.start();
       micButton.classList.add("listening");
       micLabel.textContent = "LISTENING...";
       stateLabel.textContent = "I'M LISTENING";
-    } catch (error) {
+    } catch {
       stateLabel.textContent = "MICROPHONE BUSY";
     }
   });
-
-  recognition.addEventListener("result", (event) => {
+  recognition.addEventListener("result", event => {
     const transcript = event.results[0][0].transcript;
     micButton.classList.remove("listening");
     micLabel.textContent = "TAP TO SPEAK";
     sendMessage(transcript);
   });
-
   recognition.addEventListener("end", () => {
     micButton.classList.remove("listening");
     micLabel.textContent = "TAP TO SPEAK";
-    if (stateLabel.textContent === "I'M LISTENING") {
-      stateLabel.textContent = "AI READY";
-    }
+    if (stateLabel.textContent === "I'M LISTENING") stateLabel.textContent = "AI READY";
   });
-
-  recognition.addEventListener("error", (event) => {
+  recognition.addEventListener("error", event => {
     micButton.classList.remove("listening");
     micLabel.textContent = "TAP TO SPEAK";
-    stateLabel.textContent = event.error === "not-allowed"
-      ? "MICROPHONE PERMISSION NEEDED"
-      : "VOICE INPUT UNAVAILABLE";
+    stateLabel.textContent = event.error === "not-allowed" ? "MICROPHONE PERMISSION NEEDED" : "VOICE INPUT UNAVAILABLE";
   });
 } else {
   micButton.disabled = true;
   micLabel.textContent = "VOICE NOT SUPPORTED";
   micButton.title = "Try a browser that supports speech recognition.";
 }
-
 if (!("speechSynthesis" in window)) {
-  document.querySelector(".panel-hint").textContent =
-    "Chat works here; speech output is not supported by this browser.";
+  document.querySelector(".panel-hint").textContent = "Chat works here; speech output is not supported by this browser.";
 }
+loadMemories();
