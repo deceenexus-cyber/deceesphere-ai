@@ -21,6 +21,58 @@ if (!deviceId) {
   localStorage.setItem("deceesphere_device_id", deviceId);
 }
 
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+function renderMarkdown(markdown) {
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  const output = [];
+  let paragraph = [], listType = null, codeLines = [], inCode = false;
+  const inline = value => {
+    let safe = escapeHtml(value);
+    safe = safe.replace(/\x60([^\x60]+)\x60/g, "<code>$1</code>");
+    safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    safe = safe.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+    safe = safe.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+    safe = safe.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+    return safe;
+  };
+  const flushParagraph = () => {
+    if (paragraph.length) { output.push("<p>" + inline(paragraph.join(" ")) + "</p>"); paragraph = []; }
+  };
+  const closeList = () => {
+    if (listType) { output.push(listType === "ul" ? "</ul>" : "</ol>"); listType = null; }
+  };
+  for (const line of lines) {
+    if (line.trim().startsWith("\x60\x60\x60")) {
+      flushParagraph(); closeList();
+      if (inCode) { output.push("<pre><code>" + escapeHtml(codeLines.join("\n")) + "</code></pre>"); codeLines = []; inCode = false; }
+      else inCode = true;
+      continue;
+    }
+    if (inCode) { codeLines.push(line); continue; }
+    if (!line.trim()) { flushParagraph(); closeList(); continue; }
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (heading) { flushParagraph(); closeList(); const n = heading[1].length; output.push("<h" + n + ">" + inline(heading[2]) + "</h" + n + ">"); continue; }
+    const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
+    const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    if (bullet || numbered) {
+      flushParagraph(); const next = bullet ? "ul" : "ol";
+      if (listType !== next) { closeList(); output.push(next === "ul" ? "<ul>" : "<ol>"); listType = next; }
+      output.push("<li>" + inline((bullet || numbered)[1]) + "</li>"); continue;
+    }
+    const quote = line.match(/^\s*&gt;\s?(.+)$/);
+    if (quote) { flushParagraph(); closeList(); output.push("<blockquote>" + inline(quote[1]) + "</blockquote>"); continue; }
+    closeList(); paragraph.push(line.trim());
+  }
+  flushParagraph(); closeList();
+  if (inCode) output.push("<pre><code>" + escapeHtml(codeLines.join("\n")) + "</code></pre>");
+  return output.join("");
+}
+
 function addMessage(text, sender) {
   const article = document.createElement("article");
   article.className = `message ${sender === "user" ? "user-message" : "assistant-message"}`;
@@ -28,10 +80,13 @@ function addMessage(text, sender) {
   avatar.className = "message-avatar";
   avatar.textContent = sender === "user" ? "Y" : "D";
   const content = document.createElement("div");
+  content.className = "message-content";
   const name = document.createElement("small");
   name.textContent = sender === "user" ? "YOU" : "DECEESPHERE";
-  const paragraph = document.createElement("p");
-  paragraph.textContent = text;
+  const paragraph = document.createElement("div");
+  paragraph.className = "message-text";
+  if (sender === "assistant") paragraph.innerHTML = renderMarkdown(text);
+  else paragraph.textContent = text;
   content.append(name, paragraph);
   article.append(avatar, content);
   messages.append(article);
