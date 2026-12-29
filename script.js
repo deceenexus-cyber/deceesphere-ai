@@ -25,7 +25,7 @@ function addMessage(text, sender) {
 function getDemoReply(message) {
   const text = message.toLowerCase();
   if (/hello|hi|hey|good morning|good afternoon/.test(text)) {
-    return "Hello, Dream Chaser. I'm ready to help. We're still building my full AI brain, but the voice and chat interface are working as a prototype.";
+    return "Hello, Decee Nexus. I'm ready to help. We're still building my full AI brain, but the voice and chat interface are working as a prototype.";
   }
   if (/your name|who are you/.test(text)) {
     return "I'm DECEESPHERE AI, your personal assistant project powered by DECEE NEXUS.";
