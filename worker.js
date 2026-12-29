@@ -100,26 +100,47 @@ export default {
     try { body = await request.json(); } catch { return json({ error: "Please send a valid JSON request." }, 400); }
     if (!Array.isArray(body.messages) || body.messages.length === 0) return json({ error: "A conversation message is required." }, 400);
 
-    const messages = body.messages.slice(-8).map(message => {
-      if (!message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string") return null;
+    // Keep only valid, alternating user/assistant turns. The model chat
+    // template must begin with a user message and end with the current user message.
+    const candidates = body.messages.filter(message =>
+      message && ["user", "assistant"].includes(message.role) &&
+      typeof message.content === "string" &&
+      message.content.trim().length > 0 &&
+      message.content.trim().length <= 1200
+    ).slice(-8);
+    while (candidates.length && candidates[0].role !== "user") candidates.shift();
+    const messages = [];
+    for (const message of candidates) {
       const content = message.content.trim();
-      if (!content || content.length > 1200) return null;
-      return { role: message.role, content };
-    });
-    if (messages.some(message => message === null) || messages[messages.length - 1].role !== "user") {
-      return json({ error: "The conversation format is invalid. Please try again." }, 400);
+      if (messages.length && messages[messages.length - 1].role === message.role) {
+        // Keep the newest message when two consecutive roles are identical.
+        messages[messages.length - 1] = { role: message.role, content };
+      } else {
+        messages.push({ role: message.role, content });
+      }
     }
+    if (!messages.length || messages[0].role !== "user" ||
+        messages[messages.length - 1].role !== "user") {
+      return json({ error: "Please start a new message and try again." }, 400);
+    }
+    // If trimming produced an assistant at the end, discard it defensively.
+    while (messages.length && messages[messages.length - 1].role !== "user") messages.pop();
 
     const memories = await getMemories(env, body.deviceId);
     const memoryContext = memories.length
       ? "Saved user memories (use only when relevant; do not assume details beyond these): " + memories.map(item => item.text).join(" | ")
       : "No saved memories are available for this device yet.";
     const systemPrompt = [
-      "You are DECEESPHERE AI, a helpful personal assistant powered by DECEE NEXUS.",
+      "You are DECEESPHERE AI, the personal assistant powered by DECEE NEXUS.",
       "Help with learning, planning, creativity, technology, productivity and everyday questions.",
-      "Be clear, accurate, friendly, practical and honest. Explain difficult ideas in simple steps when useful.",
-      "Do not claim to access a device, account, file, website or real-time information unless a connected tool actually did so.",
-      "The assistant identity is DECEESPHERE AI. Refer to the creator brand as DECEE NEXUS.",
+      "Be clear, accurate, friendly, practical and honest. Prefer simple explanations and useful examples.",
+      "IMPORTANT MEMORY RULES: The saved user memories below are your available personal context about this user.",
+      "When the user asks what you know about them, their preferences, goals or projects, inspect these saved memories and answer directly using every relevant detail.",
+      "Do not say you do not know a saved fact when that fact appears in the saved memories. Do not ask the user to repeat information already present there.",
+      "Distinguish the user's projects by their exact names and purposes when those details are saved. Do not invent missing project details.",
+      "If no saved memories are available, say that no saved memories were supplied for this device.",
+      "Do not claim to access a device, account, file, website, GitHub repository or real-time information unless a connected tool actually did so.",
+      "The assistant identity is DECEESPHERE AI. The creator brand is DECEE NEXUS.",
       "If uncertain, say so rather than inventing facts.",
       memoryContext
     ].join(" ");
@@ -127,7 +148,7 @@ export default {
     try {
       const result = await env.AI.run(MODEL, {
         messages: [{ role: "system", content: systemPrompt }, ...messages],
-        max_tokens: 256,
+        max_tokens: 640,
         temperature: 0.6,
         top_p: 0.9,
         chat_template_kwargs: { enable_thinking: false }
