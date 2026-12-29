@@ -38,6 +38,7 @@ function renderMarkdown(markdown) {
     safe = safe.replace(/__([^_]+)__/g, "<strong>$1</strong>");
     safe = safe.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
     safe = safe.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+    safe = safe.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     return safe;
   };
   const flushParagraph = () => {
@@ -73,7 +74,7 @@ function renderMarkdown(markdown) {
   return output.join("");
 }
 
-function addMessage(text, sender) {
+function addMessage(text, sender, sources = []) {
   const article = document.createElement("article");
   article.className = `message ${sender === "user" ? "user-message" : "assistant-message"}`;
   const avatar = document.createElement("span");
@@ -88,6 +89,28 @@ function addMessage(text, sender) {
   if (sender === "assistant") paragraph.innerHTML = renderMarkdown(text);
   else paragraph.textContent = text;
   content.append(name, paragraph);
+  if (sender === "assistant" && Array.isArray(sources) && sources.length) {
+    const sourceBox = document.createElement("div");
+    sourceBox.className = "message-sources";
+    const sourceLabel = document.createElement("small");
+    sourceLabel.textContent = "WEB SOURCES";
+    const sourceList = document.createElement("ul");
+    sources.slice(0, 5).forEach(source => {
+      if (!source || typeof source.title !== "string" || typeof source.url !== "string" || !/^https?:\\/\\//i.test(source.url)) return;
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = source.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = source.title;
+      item.append(link);
+      sourceList.append(item);
+    });
+    if (sourceList.children.length) {
+      sourceBox.append(sourceLabel, sourceList);
+      content.append(sourceBox);
+    }
+  }
   article.append(avatar, content);
   messages.append(article);
   messages.scrollTop = messages.scrollHeight;
@@ -216,7 +239,7 @@ async function sendMessage(message) {
     const reply = data.reply.trim();
     // Keep the full reply visible, but store a safe-length copy for the next request.
     conversationHistory = [...outgoingHistory, { role: "assistant", content: reply.slice(0, 1200) }].slice(-8);
-    addMessage(reply, "assistant");
+    addMessage(reply, "assistant", data.sources || []);
     stateLabel.textContent = "AI READY";
     speak(reply);
   } catch (error) {
