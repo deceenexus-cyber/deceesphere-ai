@@ -37,6 +37,13 @@ function withinRequestLimit(ip) {
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/health") {
+      return Response.json({ ok: true, service: "DECEESPHERE AI", provider: "Cloudflare Workers AI" }, {
+        headers: { "Cache-Control": "no-store" }
+      });
+    }
+
     const origin = request.headers.get("Origin");
     if (!origin || !ALLOWED_ORIGINS.has(origin)) {
       return new Response("Origin not allowed", { status: 403 });
@@ -44,11 +51,6 @@ export default {
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
-    }
-
-    const url = new URL(request.url);
-    if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "DECEESPHERE AI", provider: "Cloudflare Workers AI" }, 200, origin);
     }
 
     if (request.method !== "POST" || url.pathname !== "/chat") {
