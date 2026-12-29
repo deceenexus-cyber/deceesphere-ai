@@ -105,3 +105,9 @@ footer b { color: #8abfe8; font-weight: 500; }
 .message-text pre { max-width: 100%; overflow-x: auto; margin: 8px 0; padding: 10px; border: 1px solid rgba(117,169,214,.16); border-radius: 8px; background: rgba(3,9,17,.75); white-space: pre; }
 .message-text pre code { padding: 0; background: transparent; }
 .message-text del { color: #91a2b6; }
+
+.message-text a, .message-sources a { color: #75caff; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.message-sources { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(117,169,214,.14); }
+.message-sources > small { color: var(--cyan); font-size: 8px; letter-spacing: .12em; }
+.message-sources ul { margin: 5px 0 0; padding-left: 16px; }
+.message-sources li { margin: 3px 0; font-size: 10px; line-height: 1.5; }
