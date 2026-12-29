@@ -1,10 +1,9 @@
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const ALLOWED_ORIGINS = new Set(["null","https://deceenexus-cyber.github.io","http://localhost:8080","http://127.0.0.1:8080","http://localhost:3000","http://127.0.0.1:3000"]);
 const requestLog = new Map();
 
 function corsHeaders(origin) {
   return {
-    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
@@ -44,10 +43,7 @@ export default {
       });
     }
 
-    const origin = request.headers.get("Origin");
-    if (!origin || !ALLOWED_ORIGINS.has(origin)) {
-      return new Response("Origin not allowed", { status: 403 });
-    }
+    const origin = request.headers.get("Origin") || "*";
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
