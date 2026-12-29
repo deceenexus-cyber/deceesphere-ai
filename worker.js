@@ -134,34 +134,91 @@ export default {
       "You are DECEESPHERE AI, the personal assistant powered by DECEE NEXUS.",
       "Help with learning, planning, creativity, technology, productivity and everyday questions.",
       "Be clear, accurate, friendly, practical and honest. Prefer simple explanations and useful examples.",
-      "INTELLIGENCE AND MEMORY RULES: You are a general-purpose AI assistant first. Use your trained knowledge and reasoning to answer ordinary questions, explain concepts, solve problems, brainstorm, and help with tasks even when the topic is not in saved user memories.",
-      "Saved memories are supplementary personal context, not your knowledge base and not a restriction on what you can answer. Never treat the absence of a topic in memory as proof that you cannot answer it.",
-      "Use saved memories when they are relevant to the user's identity, preferences, goals, projects, or earlier decisions. Do not force personal memories into unrelated answers.",
-      "For questions about public people, well-known names, concepts, products, places, or organizations, answer from your general knowledge when you can identify the subject. If a name has several plausible meanings, briefly mention the ambiguity and give the most useful likely interpretation or ask one concise clarifying question.",
-      "For questions about private individuals or DECEESPHERE community members, do not invent identity, membership, role, or personal details. Use a connected member directory or information explicitly supplied in the conversation; if none is available, explain that you cannot verify which private person is meant.",
-      "Do not respond to a question such as 'Who is [name]?' with 'that is not in my memory' merely because the name is absent from saved memories.",
-      "When the user asks what you know about them, their preferences, goals or projects, inspect saved memories and answer directly using every relevant detail. Do not ask the user to repeat information already present there.",
-      "Distinguish the user's projects by their exact names and purposes when those details are saved. Do not invent missing personal project details.",
-      "Do not claim to browse the internet, access a device, account, file, website, GitHub repository, or real-time information unless a connected tool actually did so. Your general knowledge may not include the latest developments.",
+      "You are a general-purpose AI assistant first. Use your trained knowledge and reasoning for ordinary questions even when they are not in saved memories.",
+      "Saved memories are supplementary personal context, not your knowledge base or a restriction on what you can answer. Use them only when relevant to the user's identity, preferences, goals, projects or earlier decisions.",
+      "For questions about public people, names, concepts, products, places and organizations, answer from general knowledge when you can identify the subject. For private people or DECEESPHERE community members, never invent identity or membership details.",
+      "Use the web_search tool when the user asks you to search/browse/check online, or when the answer depends on current, recent, changing or otherwise up-to-date information. Do not use it for ordinary stable knowledge questions that you can answer reliably.",
+      "When you use web_search, base current factual claims on the returned results. Mention uncertainty if sources are weak or conflicting. Include useful source links in Markdown as [Source title](URL). Never invent sources or URLs.",
+      "If web search is unavailable or fails, say that live search could not be completed and clearly distinguish your general-knowledge answer from verified current information.",
+      "When the user asks what you know about them, inspect saved memories and answer directly using relevant details. Do not ask them to repeat information already saved.",
+      "Do not claim to access a device, account, file, website, GitHub repository or live information unless a connected tool actually did so.",
       "The assistant identity is DECEESPHERE AI. The creator brand is DECEE NEXUS.",
-      "If uncertain, be transparent about what is ambiguous and what you can reliably say; do not fabricate facts.",
+      "If uncertain, explain what is ambiguous rather than fabricating facts.",
       memoryContext
     ].join(" ");
 
     try {
-      const result = await env.AI.run(MODEL, {
-        messages: [{ role: "system", content: systemPrompt }, ...messages],
+      const conversation = [{ role: "system", content: systemPrompt }, ...messages];
+      const tools = [{
+        type: "function",
+        function: {
+          name: "web_search",
+          description: "Search the public internet for current information or when the user explicitly asks to browse/search online. Return source titles, URLs and descriptions.",
+          parameters: {
+            type: "object",
+            properties: { query: { type: "string", description: "A concise search query, maximum 1024 characters." } },
+            required: ["query"]
+          }
+        }
+      }];
+
+      let result = await env.AI.run(MODEL, {
+        messages: conversation,
+        tools,
         max_tokens: 640,
         temperature: 0.6,
         top_p: 0.9,
         chat_template_kwargs: { enable_thinking: false }
-      });
+      }, { gateway: { id: "default" } });
+
+      let sources = [];
+      const toolCall = result?.tool_calls?.find(call => call?.name === "web_search" || call?.function?.name === "web_search");
+      if (toolCall) {
+        let args = toolCall.arguments ?? toolCall.function?.arguments ?? {};
+        if (typeof args === "string") {
+          try { args = JSON.parse(args); } catch { args = {}; }
+        }
+        const query = typeof args.query === "string" ? args.query.trim().slice(0, 1024) : "";
+        let searchPayload;
+        if (!query) {
+          searchPayload = { error: "The search tool did not provide a valid query.", items: [] };
+        } else {
+          try {
+            const searchResponse = await env.AI.websearch({
+              gatewayId: "default",
+              query,
+              provider: "exa",
+              limit: 5
+            });
+            if (!searchResponse.ok) throw new Error("Web search returned HTTP " + searchResponse.status);
+            searchPayload = await searchResponse.json();
+            sources = Array.isArray(searchPayload.items) ? searchPayload.items
+              .filter(item => item && typeof item.url === "string" && typeof item.title === "string")
+              .slice(0, 5)
+              .map(item => ({ title: item.title, url: item.url, description: item.description || "" })) : [];
+          } catch (searchError) {
+            console.error("Web search failed:", searchError?.message || "Unknown error");
+            searchPayload = { error: "Live web search is currently unavailable. Do not claim that a live search was completed.", items: [] };
+          }
+        }
+
+        const toolName = toolCall.name || toolCall.function?.name || "web_search";
+        const toolMessage = { role: "tool", name: toolName, content: JSON.stringify(searchPayload) };
+        result = await env.AI.run(MODEL, {
+          messages: [...conversation, toolMessage],
+          max_tokens: 900,
+          temperature: 0.5,
+          top_p: 0.9,
+          chat_template_kwargs: { enable_thinking: false }
+        });
+      }
+
       const reply = (result?.choices?.[0]?.message?.content ?? result?.response ?? result?.output_text ?? "").trim();
       if (!reply) {
         console.error("Workers AI returned no text. Result keys:", Object.keys(result || {}));
         return json({ error: "The AI model did not provide text. Please try again." }, 502);
       }
-      return json({ reply, model: MODEL, memoryCount: memories.length });
+      return json({ reply, sources, model: MODEL, memoryCount: memories.length });
     } catch (error) {
       console.error("Workers AI request failed:", error?.message || "Unknown error");
       return json({ error: "DECEESPHERE couldn't complete that request. Please try again shortly." }, 502);
