@@ -131,12 +131,19 @@ memoryForm.addEventListener("submit", async event => {
 async function sendMessage(message) {
   const clean = message.trim();
   if (!clean || sendButton.disabled) return;
+  if (clean.length > 1200) {
+    addMessage("Please keep each message under 1,200 characters so I can process it correctly.", "assistant");
+    return;
+  }
   addMessage(clean, "user");
   input.value = "";
   input.disabled = true;
   sendButton.disabled = true;
   stateLabel.textContent = "THINKING...";
-  const outgoingHistory = [...conversationHistory, { role: "user", content: clean }].slice(-8);
+  // Keep every message within the 1,200-character limit enforced by the Worker.
+  const outgoingHistory = [...conversationHistory, { role: "user", content: clean }]
+    .slice(-8)
+    .map(item => ({ role: item.role, content: item.content.slice(0, 1200) }));
 
   try {
     const response = await fetch(API_URL, {
@@ -148,7 +155,8 @@ async function sendMessage(message) {
     if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
     if (typeof data.reply !== "string" || !data.reply.trim()) throw new Error("The AI returned an empty response. Please try again.");
     const reply = data.reply.trim();
-    conversationHistory = [...outgoingHistory, { role: "assistant", content: reply }].slice(-8);
+    // Keep the full reply visible, but store a safe-length copy for the next request.
+    conversationHistory = [...outgoingHistory, { role: "assistant", content: reply.slice(0, 1200) }].slice(-8);
     addMessage(reply, "assistant");
     stateLabel.textContent = "AI READY";
     speak(reply);
