@@ -29,9 +29,13 @@ function memoryKey(deviceId) {
 async function getMemories(env, deviceId) {
   if (!validDeviceId(deviceId)) return [];
   try {
-    return (await env.MEMORY.get(memoryKey(deviceId), "json")) || [];
-  } catch {
-    return [];
+    const stored = await env.MEMORY.get(memoryKey(deviceId), "json");
+    return Array.isArray(stored) ? stored.filter(item =>
+      item && typeof item.id === "string" && typeof item.text === "string"
+    ) : [];
+  } catch (error) {
+    console.error("Memory read failed:", error?.message || "Unknown error");
+    return null;
   }
 }
 
@@ -61,7 +65,9 @@ export default {
       if (!validDeviceId(deviceId)) return json({ error: "A valid device ID is required." }, 400);
 
       if (request.method === "GET") {
-        return json({ memories: await getMemories(env, deviceId) });
+        const memories = await getMemories(env, deviceId);
+        if (!memories) return json({ error: "Memory is temporarily unavailable. Your saved information has not been changed." }, 503);
+        return json({ memories });
       }
 
       if (request.method === "POST") {
@@ -70,6 +76,7 @@ export default {
         const memory = typeof body.memory === "string" ? body.memory.trim() : "";
         if (!memory || memory.length > 240) return json({ error: "Memory must be between 1 and 240 characters." }, 400);
         const memories = await getMemories(env, deviceId);
+        if (!memories) return json({ error: "Memory is temporarily unavailable. Please try again shortly." }, 503);
         if (memories.some(item => item.text.toLowerCase() === memory.toLowerCase())) {
           return json({ memories, message: "That memory is already saved." });
         }
@@ -83,6 +90,7 @@ export default {
         let body;
         try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400); }
         const memories = await getMemories(env, deviceId);
+        if (!memories) return json({ error: "Memory is temporarily unavailable. Nothing was deleted." }, 503);
         const next = body.clearAll ? [] : memories.filter(item => item.id !== body.id);
         await env.MEMORY.put(memoryKey(deviceId), JSON.stringify(next));
         return json({ memories: next, message: body.clearAll ? "All memories cleared." : "Memory deleted." });
@@ -127,10 +135,12 @@ export default {
     // If trimming produced an assistant at the end, discard it defensively.
     while (messages.length && messages[messages.length - 1].role !== "user") messages.pop();
 
-    const memories = await getMemories(env, body.deviceId);
+    const loadedMemories = await getMemories(env, body.deviceId);
+    const memoryAvailable = Array.isArray(loadedMemories);
+    const memories = memoryAvailable ? loadedMemories : [];
     const memoryContext = memories.length
       ? "Saved user memories (use only when relevant; do not assume details beyond these): " + memories.map(item => item.text).join(" | ")
-      : "No saved memories are available for this device yet.";
+      : "No saved memories are available to use for this request.";
     const systemPrompt = [
       "You are DECEESPHERE AI, the personal assistant powered by DECEE NEXUS.",
       "Help with learning, planning, creativity, technology, productivity and everyday questions.",
@@ -167,7 +177,7 @@ export default {
         console.error("Workers AI returned no text. Result keys:", Object.keys(result || {}));
         return json({ error: "The AI model did not provide text. Please try again." }, 502);
       }
-      return json({ reply, model: MODEL, memoryCount: memories.length });
+      return json({ reply, model: MODEL, memoryCount: memories.length, memoryAvailable });
     } catch (error) {
       console.error("Workers AI request failed:", error?.message || "Unknown error");
       return json({ error: "DECEESPHERE couldn't complete that request. Please try again shortly." }, 502);
