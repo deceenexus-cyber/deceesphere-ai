@@ -56,7 +56,16 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "DECEESPHERE AI", provider: "Cloudflare Workers AI", memory: true });
+      const aiConfigured = Boolean(env.AI);
+      const memoryConfigured = Boolean(env.MEMORY);
+      return json({
+        ok: aiConfigured,
+        service: "DECEESPHERE AI",
+        provider: "Cloudflare Workers AI",
+        aiConfigured,
+        memoryConfigured,
+        check: "binding configuration only; model inference and KV writes are not tested"
+      }, aiConfigured ? 200 : 503);
     }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders() });
 
