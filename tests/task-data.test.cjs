@@ -10,7 +10,7 @@ assert.ok(start >= 0 && end > start, "normalizeTasks must exist in script.js");
 const normalizeTasks = vm.runInNewContext("(" + source.slice(start, end) + ")");
 
 test("rejects malformed task records", () => {
-  assert.deepEqual(normalizeTasks([null, {}, { id: "x", title: " " }, { id: "y", title: "Valid", completed: "no" }]), []);
+  assert.equal(JSON.stringify(normalizeTasks([null, {}, { id: "x", title: " " }, { id: "y", title: "Valid", completed: "no" }])), "[]");
 });
 
 test("keeps valid task fields and normalizes invalid dates", () => {
