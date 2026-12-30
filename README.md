@@ -54,6 +54,18 @@ The browser never receives Cloudflare credentials.
 - This is device-level identification, not an authenticated user account. Do not save passwords, financial details, health records, or other sensitive information.
 - Clearing browser site data or localStorage can disconnect the browser from previous memories and erase local chat/tasks. There is no account recovery or cross-device sync yet.
 
+## Conversational task commands
+
+Use these explicit chat or voice phrases to manage the browser-local task list:
+
+- `Remind me to revise Physics tomorrow at 6pm`
+- `Add task: finish my presentation`
+- `Show my tasks`
+- `Complete task: finish my presentation`
+- `Delete task: finish my presentation`
+
+Simple reminder parsing supports `today` or `tomorrow` followed by an explicit time. If no time is provided, the task is saved without a notification time. Notifications still require permission and the app page to remain active; they are not guaranteed while the app is closed or suspended.
+
 ## Reminders and voice limitations
 
 - Browser notification permission must be granted by the user.
