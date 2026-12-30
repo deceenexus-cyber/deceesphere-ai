@@ -6,7 +6,7 @@ Updated: 2026-12-30
 
 - Immersive JARVIS-inspired HUD interface with animated holographic core and orbital rings
 - Responsive command console with hidden/collapsible diagnostics and task panels
-- Live local clock, browser online/offline state and speech-recognition capability indicator
+- Live local clock, browser online/offline state, speech-recognition capability and separate Worker backend reachability indicator
 - Holographic core activity states for listening, thinking/scanning and speaking
 - On-demand browser-exposed phone diagnostics, shared with AI only when explicitly requested
 
@@ -14,6 +14,7 @@ Updated: 2026-12-30
 - General-purpose assistant prompt with supplementary personal memory
 - Quiet conversational commands to explicitly save, recall through future chat context, or forget personal notes without exposing a Memory Bank screen
 - Clear memory-service failure reporting instead of silently treating a storage outage as an empty memory collection
+- Backend health endpoint reports configured AI/KV bindings; HUD polls it separately from browser network status (configuration/reachability check, not a model inference test)
 - Response generation limit increased to 1,400 tokens
 - Markdown rendering for assistant responses
 - Browser speech recognition where supported
