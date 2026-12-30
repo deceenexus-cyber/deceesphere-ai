@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070b12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="DECEESPHERE AI — a personal AI voice assistant by DECEE NEXUS.">
   <title>DECEESPHERE AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,6 +42,7 @@
       <div class="listening-label" id="assistant-state">AI READY</div>
       <p class="panel-hint">Type a message or use your microphone. Voice features depend on browser support.</p>
       <div class="voice-controls">
+        <button id="toggle-voice" type="button" class="utility-button">VOICE: ON</button>
         <button id="stop-speaking" type="button" class="utility-button">STOP SPEAKING</button>
         <label class="voice-setting">VOICE <select id="voice-select" aria-label="Speech voice"><option value="">SYSTEM DEFAULT</option></select></label>
         <label class="voice-setting">SPEED <select id="voice-rate" aria-label="Speech speed"><option value="0.85">SLOW</option><option value="1" selected>NORMAL</option><option value="1.15">FAST</option><option value="1.3">FASTER</option></select></label>
