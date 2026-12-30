@@ -12,14 +12,19 @@ const memoryForm = document.querySelector("#memory-form");
 const memoryInput = document.querySelector("#memory-input");
 const memoryList = document.querySelector("#memory-list");
 const memoryCount = document.querySelector("#memory-count");
+const stopSpeakingButton = document.querySelector("#stop-speaking");
+const clearChatButton = document.querySelector("#clear-chat");
+const installButton = document.querySelector("#install-app");
 
 let conversationHistory = [];
 let savedMemories = [];
+let deferredInstallPrompt = null;
 let deviceId = localStorage.getItem("deceesphere_device_id");
 if (!deviceId) {
   deviceId = crypto.randomUUID();
   localStorage.setItem("deceesphere_device_id", deviceId);
 }
+const CHAT_STORAGE_KEY = "deceesphere_chat_" + deviceId;
 
 
 function escapeHtml(value) {
@@ -219,7 +224,8 @@ async function sendMessage(message) {
     if (typeof data.reply !== "string" || !data.reply.trim()) throw new Error("The AI returned an empty response. Please try again.");
     const reply = data.reply.trim();
     // Keep the full reply visible, but store a safe-length copy for the next request.
-    conversationHistory = [...outgoingHistory, { role: "assistant", content: reply.slice(0, 1200) }].slice(-8);
+    conversationHistory = [...outgoingHistory, { role: "assistant", content: reply }].slice(-40);
+    try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(conversationHistory)); } catch {}
     addMessage(reply, "assistant");
     stateLabel.textContent = "AI READY";
     speak(reply);
@@ -281,5 +287,35 @@ if (SpeechRecognition) {
 }
 if (!("speechSynthesis" in window)) {
   document.querySelector(".panel-hint").textContent = "Chat works here; speech output is not supported by this browser.";
+}
+const restoreChat = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || "[]");
+    if (Array.isArray(saved) && saved.length) {
+      conversationHistory = saved.filter(item => item && ["user", "assistant"].includes(item.role) && typeof item.content === "string").slice(-40);
+      messages.replaceChildren();
+      conversationHistory.forEach(item => addMessage(item.content, item.role));
+    }
+  } catch { conversationHistory = []; }
+};
+restoreChat();
+stopSpeakingButton?.addEventListener("click", () => { window.speechSynthesis?.cancel(); stateLabel.textContent = "AI READY"; });
+clearChatButton?.addEventListener("click", () => {
+  conversationHistory = [];
+  localStorage.removeItem(CHAT_STORAGE_KEY);
+  messages.replaceChildren();
+  addMessage("Conversation cleared. What would you like to work on?", "assistant");
+  window.speechSynthesis?.cancel();
+});
+window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); deferredInstallPrompt = event; if (installButton) installButton.hidden = false; });
+installButton?.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  installButton.hidden = true;
+});
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
 }
 loadMemories();
