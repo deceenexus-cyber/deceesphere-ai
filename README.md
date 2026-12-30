@@ -1,24 +1,34 @@
 # DECEESPHERE AI
 
-**A personal AI voice assistant powered by DECEE NEXUS.**
+**A JARVIS-inspired personal AI assistant powered by DECEE NEXUS.**
 
-A mobile-first assistant interface designed to be edited and tested in SPCK Editor on Android.
+A mobile-first Progressive Web App (PWA) designed to work in modern browsers and be installable on supported devices.
 
-## Current build
+## Current capabilities
 
 - Responsive dark blue / cyan assistant interface
-- Real AI chat through a Cloudflare Worker
-- Workers AI model: `@cf/google/gemma-4-26b-a4b-it`
+- AI chat through a Cloudflare Worker and Workers AI
+- General-purpose answers with personal memory context
+- Longer generated responses (up to 1,400 output tokens)
+- Markdown formatting for assistant responses
 - Browser speech recognition where supported
-- Text-to-speech responses where supported
-- Persistent memory bank backed by Cloudflare Workers KV
-- Up to 30 saved memory items per browser identity, with delete controls
-- Saved memories are included as context in AI chat requests
-- No AI provider API key in the frontend
+- Text-to-speech with voice selection and speech-speed controls
+- Stop-speaking control
+- Optional spoken command prefix: "Hey DECEESPHERE" while voice input is active
+- Conversation history saved locally in the current browser (up to 40 messages)
+- Clear-conversation control
+- Persistent Memory Bank backed by Cloudflare Workers KV (up to 30 entries per browser identity)
+- Local task list with completion and deletion controls
+- Browser notifications for due reminders while the app is open
+- Installable PWA manifest and offline-cached app shell
+- No AI provider API key in frontend code
 
 ## Architecture
 
-- `index.html`, `style.css`, `script.js`: browser interface
+- `index.html`, `style.css`, `script.js`: browser interface and client features
+- `manifest.webmanifest`: installable PWA metadata
+- `service-worker.js`: static app-shell caching for offline launch
+- `icon.svg`: application icon
 - `worker.js`: Cloudflare Worker backend
 - Chat endpoint: `https://deceesphere-ai-api.deceenexus.workers.dev/chat`
 - Memory endpoint: `https://deceesphere-ai-api.deceenexus.workers.dev/memory`
@@ -28,42 +38,58 @@ A mobile-first assistant interface designed to be edited and tested in SPCK Edit
 
 The browser never receives Cloudflare credentials.
 
-## Memory and privacy
+## Memory, chat and task privacy
 
 - A random browser identifier is stored in localStorage and used to associate memories with that browser.
 - Memories persist in Cloudflare KV and are supplied to the assistant as relevant context.
-- Each browser identity can save up to 30 memories, with a maximum of 240 characters each.
-- Users can delete individual memories from the Memory Bank panel.
-- This is device-level identification, not an authenticated user account. It is not suitable for passwords, financial details, health records, or other sensitive information.
-- Clearing browser site data or localStorage can disconnect the browser from its previous memory key. There is no account recovery or cross-device sync yet.
+- Each browser identity can save up to 30 memory items, each up to 240 characters.
+- Conversation history and tasks are stored locally in this browser, not in Cloudflare.
+- Users can clear conversation history, complete/delete tasks, and delete individual memories.
+- This is device-level identification, not an authenticated user account. Do not save passwords, financial details, health records, or other sensitive information.
+- Clearing browser site data or localStorage can disconnect the browser from previous memories and erase local chat/tasks. There is no account recovery or cross-device sync yet.
 
-## Usage and safeguards
+## Reminders and voice limitations
 
-- The Worker limits message length, conversation history and generated response length.
-- A basic per-isolate request throttle is included for early testing. It is not a substitute for production-grade distributed rate limiting.
+- Browser notification permission must be granted by the user.
+- Reminder checks run while the app page is open. Browser background suspension means this version cannot guarantee alarms when the app is closed or the phone is asleep.
+- Speech recognition depends on browser support, microphone permission and HTTPS.
+- Text-to-speech voices depend on voices installed by the operating system/browser.
+- "Hey DECEESPHERE" is a spoken prefix recognised during an active microphone session; it is not an always-listening background wake word.
+
+## Offline behavior
+
+The service worker caches the app shell so the interface can open offline after its first successful load. AI chat, Cloudflare memory operations and notifications that need active page execution still require the relevant online/browser capabilities.
+
+## Safeguards and usage
+
+- The Worker limits incoming message length, conversation history and generated response length.
+- A basic per-isolate request throttle is included for early testing. It is not production-grade distributed rate limiting.
 - The API currently uses wildcard CORS to support SPCK preview and GitHub Pages. CORS is not authentication or access control.
-- Workers AI usage is metered in Neurons. Check the Cloudflare dashboard for current usage and billing details before increasing usage.
+- Workers AI usage is metered in Neurons. Check Cloudflare usage and billing before increasing usage.
 - Do not upgrade to a paid plan unless you have decided to do so.
 
 ## Run it
 
 1. Pull the latest `main` branch into SPCK Editor.
-2. Open `index.html` in the preview/browser.
-3. Allow microphone permission if you want to use voice input.
-4. Save a test memory in the Memory Bank.
-5. Refresh the page and confirm the memory is still listed.
-6. Ask DECEESPHERE a question that uses the saved detail.
+2. Serve the project over HTTPS (GitHub Pages is suitable) or use a local preview for basic interface work.
+3. Open `index.html` in a supported browser.
+4. Allow microphone permission for speech input.
+5. Use the voice controls to choose an available voice and speech speed.
+6. Add a task and optionally enable notifications.
+7. Save a test memory in the Memory Bank.
+8. Refresh and confirm that local chat/tasks and Cloudflare memories behave as expected.
 
-Voice recognition support depends on the browser and may require HTTPS.
+## Current limitations / next engineering stages
 
-## Current limitations
-
-- Chat transcript is temporary and held in the current browser session.
-- Memory is associated with a browser identity, not a login account.
-- No cross-device sync, authenticated accounts, web search, or Android device actions yet.
+- No authenticated user accounts or cross-device sync.
+- No live web-search retrieval integrated into AI responses.
+- No native Android companion app or direct device-control actions.
+- No guaranteed background wake-word detection.
+- Reminder delivery is not guaranteed while the app is closed or suspended.
+- Camera/visual understanding and smart-home integrations are not implemented.
 
 ## Identity
 
 - Project: DECEESPHERE AI
 - Creator/brand: DECEE NEXUS
-- Build: 0.3.0
+- Build: 0.4.0
