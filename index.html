@@ -68,6 +68,18 @@
       <p class="privacy-note">Messages are processed by Cloudflare Workers AI. Conversation history is saved locally in this browser. Saved memories are stored separately in Cloudflare KV.</p>
     </section>
 
+    <section class="tasks-panel" aria-label="Tasks and reminders">
+      <div class="memory-heading"><span>COMMAND & TASKS</span><span id="task-count">0 ACTIVE</span></div>
+      <p class="memory-help">Create personal tasks and reminders. They are saved on this browser.</p>
+      <form class="task-form" id="task-form">
+        <input id="task-title" type="text" maxlength="120" placeholder="What should I remind you about?" aria-label="Task description" required>
+        <input id="task-due" type="datetime-local" aria-label="Reminder date and time">
+        <button type="submit">ADD TASK</button>
+      </form>
+      <div class="task-actions"><button id="enable-notifications" type="button" class="utility-button">ENABLE NOTIFICATIONS</button><span id="notification-status">Notifications not enabled</span></div>
+      <div class="task-list" id="task-list"><p class="memory-empty">No tasks yet.</p></div>
+      <p class="privacy-note">Reminders are checked while the app is open. Background delivery is not guaranteed by this web version.</p>
+    </section>
     <section class="memory-panel" aria-label="Saved memories">
       <div class="memory-heading"><span>MEMORY BANK</span><span id="memory-count">0 / 30</span></div>
       <p class="memory-help">Save details you want DECEESPHERE to remember on this device.</p>
@@ -78,7 +90,7 @@
       <div class="memory-list" id="memory-list"><p class="memory-empty">Loading saved memories...</p></div>
       <p class="privacy-note">Memories are stored in Cloudflare KV and linked to this browser. This is device-level memory, not a private account login.</p>
     </section>
-    <footer><span>POWERED BY <b>DECEE NEXUS</b></span><span>BUILD 0.3.0</span></footer>
+    <footer><span>POWERED BY <b>DECEE NEXUS</b></span><span>BUILD 0.4.0</span></footer>
   </main>
   <script src="script.js"></script>
 </body>
