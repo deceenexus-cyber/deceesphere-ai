@@ -7,6 +7,7 @@ A mobile-first Progressive Web App (PWA) designed to work in modern browsers and
 ## Current capabilities
 
 - Responsive JARVIS-inspired dark blue / cyan command-centre interface
+- Separate backend reachability indicator, distinct from the phone's internet connection
 - On-demand phone diagnostics using browser-exposed device and connection information
 - AI chat through a Cloudflare Worker and Workers AI
 - General-purpose answers with personal memory context
@@ -34,7 +35,7 @@ A mobile-first Progressive Web App (PWA) designed to work in modern browsers and
 - `worker.js`: Cloudflare Worker backend
 - Chat endpoint: `https://deceesphere-ai-api.deceenexus.workers.dev/chat`
 - Memory endpoint: `https://deceesphere-ai-api.deceenexus.workers.dev/memory`
-- Health endpoint: `https://deceesphere-ai-api.deceenexus.workers.dev/health`
+- Health endpoint: `https://deceesphere-ai-api.deceenexus.workers.dev/health` (reports AI/KV binding configuration; it does not run a live model inference test)
 - Workers AI binding: `AI`
 - Workers KV binding: `MEMORY`
 
