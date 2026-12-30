@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070b12">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#030811">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="DECEESPHERE AI — a personal AI voice assistant by DECEE NEXUS.">
@@ -15,83 +15,97 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <div class="ambient ambient-one"></div>
-  <div class="ambient ambient-two"></div>
-  <main class="app-shell">
+<body class="hud-mode">
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="hud-grid" aria-hidden="true"></div><div class="scanline" aria-hidden="true"></div>
+  <main class="app-shell hud-shell">
     <header class="topbar">
       <a class="brand" href="#" aria-label="DECEESPHERE AI home">
         <span class="brand-mark"><span></span><span></span><span></span></span>
-        <span class="brand-copy"><strong>DECEESPHERE</strong><small>PERSONAL INTELLIGENCE</small></span>
+        <span class="brand-copy"><strong>DECEESPHERE</strong><small>DECEE NEXUS // INTELLIGENCE SYSTEM</small></span>
       </a>
       <div class="system-status"><i></i><span>SYSTEM ONLINE</span></div>
     </header>
 
-    <section class="hero">
-      <p class="eyebrow">DECEE NEXUS // PERSONAL AI SYSTEM</p>
-      <h1>At your<br><span>command.</span></h1>
-      <p class="hero-note">DECEESPHERE is online. Intelligence, creativity and control — in one place.</p>
+    <section class="hud-intro">
+      <div><p class="eyebrow">PERSONAL INTELLIGENCE INTERFACE <span>// 001</span></p><h1>Good day.<br><span>I'm listening.</span></h1></div>
+      <p class="hero-note">Your command interface is ready.<br>Think it. Say it. Let's make it happen.</p>
     </section>
 
-    <section class="device-panel" aria-label="Phone diagnostics">
-      <div class="device-topline"><span>DEVICE TELEMETRY</span><span class="device-live"><i></i> LOCAL SCAN</span></div>
-      <div class="device-summary"><div class="device-emblem" aria-hidden="true"><span>DN</span></div><div class="device-intro"><h2>YOUR DEVICE</h2><p>On-demand diagnostics. Your phone data stays in this browser unless you ask the AI to analyse it.</p></div></div>
-      <div class="device-metrics" id="device-metrics"><div class="device-metric"><small>DEVICE STATUS</small><strong>STANDBY</strong></div><div class="device-metric"><small>NETWORK</small><strong>NOT SCANNED</strong></div><div class="device-metric"><small>STORAGE</small><strong>NOT SCANNED</strong></div></div>
-      <div class="device-actions"><button class="device-scan-button" id="scan-device" type="button">RUN PHONE ANALYSIS</button><span id="device-scan-status">AWAITING YOUR COMMAND</span></div>
-      <div class="device-report" id="device-report" hidden aria-live="polite"></div>
-      <p class="device-disclaimer">Browser-accessible diagnostics only. Hardware temperature, battery health, exact RAM use and full system processes are restricted.</p>
-    </section>
-    <section class="assistant-panel" aria-label="Assistant">
-      <div class="orb-wrap">
-        <div class="orb-ring ring-a"></div>
-        <div class="orb-ring ring-b"></div>
-        <div class="orb"><div class="orb-core"></div></div>
+    <section class="hud-stage" aria-label="DECEESPHERE holographic interface">
+      <div class="hud-corner corner-tl">DN / CORE-01</div><div class="hud-corner corner-tr">NEURAL LINK <b>ACTIVE</b></div>
+      <div class="hud-side-readout side-left"><span class="readout-line"></span><small>CORE<br>ENERGY</small><strong>ONLINE</strong><span class="readout-bars"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="orb-wrap" id="hud-core">
+        <div class="core-orbit orbit-outer"></div><div class="core-orbit orbit-mid"></div><div class="core-orbit orbit-inner"></div>
+        <div class="orb-ring ring-a"></div><div class="orb-ring ring-b"></div>
+        <div class="orb"><div class="orb-core"></div><span class="orb-glint"></span></div>
+        <div class="core-crosshair crosshair-a"></div><div class="core-crosshair crosshair-b"></div>
       </div>
-      <div class="listening-label" id="assistant-state">AI READY</div>
-      <p class="panel-hint">Type a message or use your microphone. Voice features depend on browser support.</p>
+      <div class="hud-side-readout side-right"><small>INTERFACE<br>STATUS</small><strong id="assistant-state">AI READY</strong><span class="wave-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="hud-bottom-readout"><span>DECEESPHERE AI</span><i></i><span>AWAITING INPUT</span></div>
+    </section>
+
+    <section class="quick-telemetry" aria-label="System overview">
+      <div class="telemetry-cell"><small>CONNECTION</small><strong><i></i> ESTABLISHED</strong></div>
+      <div class="telemetry-cell"><small>VOICE INTERFACE</small><strong>STANDBY</strong></div>
+      <div class="telemetry-cell"><small>DEVICE SCAN</small><strong>ON REQUEST</strong></div>
+    </section>
+
+    <section class="assistant-panel" aria-label="Voice controls">
+      <p class="panel-hint">Speak directly to DECEESPHERE or open the command console below.</p>
+      <button class="mic-button" id="mic-button" type="button" aria-label="Start voice input">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M9 21.5h6"></path></svg>
+        <span id="mic-label">TAP TO SPEAK</span>
+      </button>
       <div class="voice-controls">
         <button id="toggle-voice" type="button" class="utility-button">VOICE: ON</button>
         <button id="stop-speaking" type="button" class="utility-button">STOP SPEAKING</button>
         <label class="voice-setting">VOICE <select id="voice-select" aria-label="Speech voice"><option value="">SYSTEM DEFAULT</option></select></label>
         <label class="voice-setting">SPEED <select id="voice-rate" aria-label="Speech speed"><option value="0.85">SLOW</option><option value="1" selected>NORMAL</option><option value="1.15">FAST</option><option value="1.3">FASTER</option></select></label>
       </div>
-      <button class="mic-button" id="mic-button" type="button" aria-label="Start voice input">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M9 21.5h6"></path></svg>
-        <span id="mic-label">TAP TO SPEAK</span>
-      </button>
     </section>
 
-    <section class="chat-panel" aria-label="Conversation">
-      <div class="chat-heading"><span>CONVERSATION</span><span class="session-tag">LOCAL SESSION</span></div>
+    <section class="chat-panel" aria-label="Command console">
+      <div class="chat-heading"><span>COMMAND CONSOLE</span><span class="session-tag">ENCRYPTED SESSION / LOCAL</span></div>
       <div class="messages" id="messages" aria-live="polite">
-        <article class="message assistant-message">
-          <span class="message-avatar">D</span>
-          <div><small>DECEESPHERE</small><p>I'm DECEESPHERE AI, powered by DECEE NEXUS. Ask me a question and let's get started.</p></div>
-        </article>
+        <article class="message assistant-message"><span class="message-avatar">D</span><div><small>DECEESPHERE</small><p>I'm DECEESPHERE AI, powered by DECEE NEXUS. Ask me a question and let's get started.</p></div></article>
       </div>
       <form class="composer" id="chat-form">
-        <input id="message-input" type="text" placeholder="Ask me something..." autocomplete="off" aria-label="Your message">
-        <button class="send-button" type="submit" aria-label="Send message">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 8-16 8 3-8-3-8Zm3 8h13"></path></svg>
-        </button>
+        <input id="message-input" type="text" placeholder="Enter a command or ask anything..." autocomplete="off" aria-label="Your message">
+        <button class="send-button" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 8-16 8 3-8-3-8Zm3 8h13"></path></svg></button>
       </form>
-      <div class="chat-actions"><button id="clear-chat" type="button" class="utility-button">CLEAR CONVERSATION</button><button id="install-app" type="button" class="utility-button" hidden>INSTALL APP</button></div>
-      <p class="privacy-note">Securely powered by Cloudflare Workers AI. Your conversation stays on this device; personal context is recalled quietly when relevant.</p>
+      <div class="chat-actions"><button id="clear-chat" type="button" class="utility-button">CLEAR SESSION</button><button id="install-app" type="button" class="utility-button" hidden>INSTALL APP</button></div>
+      <p class="privacy-note">AI processing via Cloudflare Workers AI. Personal context is recalled quietly when relevant.</p>
     </section>
 
-    <section class="tasks-panel" aria-label="Tasks and reminders">
-      <div class="memory-heading"><span>COMMAND & TASKS</span><span id="task-count">0 ACTIVE</span></div>
-      <p class="memory-help">Create personal tasks and reminders. They are saved on this browser.</p>
-      <form class="task-form" id="task-form">
-        <input id="task-title" type="text" maxlength="120" placeholder="What should I remind you about?" aria-label="Task description" required>
-        <input id="task-due" type="datetime-local" aria-label="Reminder date and time">
-        <button type="submit">ADD TASK</button>
-      </form>
-      <div class="task-actions"><button id="enable-notifications" type="button" class="utility-button">ENABLE NOTIFICATIONS</button><span id="notification-status">Notifications not enabled</span></div>
-      <div class="task-list" id="task-list"><p class="memory-empty">No tasks yet.</p></div>
-      <p class="privacy-note">Reminders are checked while the app is open. Background delivery is not guaranteed by this web version.</p>
-    </section>
-    <footer><span>POWERED BY <b>DECEE NEXUS</b></span><span>BUILD 0.4.0</span></footer>
+    <details class="system-drawer">
+      <summary><span class="drawer-icon">⌁</span><span><b>SYSTEM DIAGNOSTICS</b><small>Run a review of this phone when requested</small></span><i>+</i></summary>
+      <section class="device-panel" aria-label="Phone diagnostics">
+        <div class="device-topline"><span>DEVICE TELEMETRY</span><span class="device-live"><i></i> LOCAL SCAN</span></div>
+        <div class="device-summary"><div class="device-emblem" aria-hidden="true"><span>DN</span></div><div class="device-intro"><h2>YOUR DEVICE</h2><p>On-demand diagnostics. Your phone data stays in this browser unless you ask the AI to analyse it.</p></div></div>
+        <div class="device-metrics" id="device-metrics"><div class="device-metric"><small>DEVICE STATUS</small><strong>STANDBY</strong></div><div class="device-metric"><small>NETWORK</small><strong>NOT SCANNED</strong></div><div class="device-metric"><small>STORAGE</small><strong>NOT SCANNED</strong></div></div>
+        <div class="device-actions"><button class="device-scan-button" id="scan-device" type="button">RUN PHONE ANALYSIS</button><span id="device-scan-status">AWAITING YOUR COMMAND</span></div>
+        <div class="device-report" id="device-report" hidden aria-live="polite"></div>
+        <p class="device-disclaimer">Browser-accessible diagnostics only. Hardware temperature, battery health, exact RAM use and full system processes are restricted.</p>
+      </section>
+    </details>
+
+    <details class="system-drawer task-drawer">
+      <summary><span class="drawer-icon">◷</span><span><b>TASKS & REMINDERS</b><small>Personal command queue</small></span><i>+</i></summary>
+      <section class="tasks-panel" aria-label="Tasks and reminders">
+        <div class="memory-heading"><span>COMMAND & TASKS</span><span id="task-count">0 ACTIVE</span></div>
+        <p class="memory-help">Create personal tasks and reminders. They are saved on this browser.</p>
+        <form class="task-form" id="task-form">
+          <input id="task-title" type="text" maxlength="120" placeholder="What should I remind you about?" aria-label="Task description" required>
+          <input id="task-due" type="datetime-local" aria-label="Reminder date and time">
+          <button type="submit">ADD TASK</button>
+        </form>
+        <div class="task-actions"><button id="enable-notifications" type="button" class="utility-button">ENABLE NOTIFICATIONS</button><span id="notification-status">Notifications not enabled</span></div>
+        <div class="task-list" id="task-list"><p class="memory-empty">No tasks yet.</p></div>
+        <p class="privacy-note">Reminders are checked while the app is open. Background delivery is not guaranteed by this web version.</p>
+      </section>
+    </details>
+    <footer><span>POWERED BY <b>DECEE NEXUS</b></span><span>BUILD 0.5.0 // CORE INTERFACE</span></footer>
   </main>
   <script src="script.js"></script>
 </body>
