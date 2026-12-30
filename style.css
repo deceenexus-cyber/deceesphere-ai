@@ -324,3 +324,7 @@ body.ai-speaking .orb{animation:core-speaking .8s ease-in-out infinite}
 @media(min-width:650px){.app-shell.hud-shell{padding-top:28px}.hud-stage{min-height:365px}.orb-wrap{transform:scale(1.12)}.hud-intro{padding-top:37px}.assistant-panel{padding:19px}.messages{max-height:390px}}
 @media(max-width:430px){.app-shell.hud-shell{width:calc(100% - 22px)}.hud-intro{padding-top:22px;gap:8px}.hud-intro .hero-note{font-size:7px}.hud-stage{min-height:270px}.orb-wrap{transform:scale(.86)}.hud-side-readout{font-size:6px}.side-left{left:0}.side-right{right:0}.quick-telemetry{margin-top:10px}.telemetry-cell{padding:9px 6px}.telemetry-cell small{font-size:6px}.telemetry-cell strong{font-size:7px}.voice-controls{gap:6px}}
 @media(prefers-reduced-motion:reduce){.scanline,.core-orbit,.wave-bars i{animation:none!important}}
+
+.hud-intro .hero-note strong{display:inline-block;color:#d9f7ff;font:500 17px "DM Mono",monospace;letter-spacing:.08em;text-shadow:0 0 14px rgba(76,209,255,.28);margin-bottom:5px}
+.hud-intro .hero-note span{font:7px "DM Mono",monospace;letter-spacing:.12em;color:#6c9ab2}
+.system-status.offline{color:#ff9b9b}.system-status.offline i{background:#ff6b6b;box-shadow:0 0 8px #ff6b6b}
