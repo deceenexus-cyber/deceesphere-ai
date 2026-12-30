@@ -233,7 +233,7 @@ async function sendMessage(message) {
   while (outgoingHistory.length && outgoingHistory[outgoingHistory.length - 1].role !== "user") outgoingHistory.pop();
 
   const controller = new AbortController();
-  const requestTimeout = setTimeout(() => controller.abort(), 30000);
+  const requestTimeout = setTimeout(() => controller.abort(), 60000);
   try {
     const response = await fetch(API_URL, {
       method: "POST",
@@ -290,7 +290,7 @@ if (SpeechRecognition) {
     let transcript = event.results[0][0].transcript.trim();
     micButton.classList.remove("listening");
     micLabel.textContent = "TAP TO SPEAK";
-    transcript = transcript.replace(/^(hey\\s+)?deceesphere[,\\s]*/i, "");
+    transcript = transcript.replace(/^(hey\s+)?deceesphere[,\s]*/i, "");
     if (/^(stop|quiet|silence)( speaking)?[.! ]*$/i.test(transcript)) { window.speechSynthesis?.cancel(); stateLabel.textContent = "AI READY"; return; }
     if (transcript) sendMessage(transcript);
   });
