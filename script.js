@@ -320,10 +320,92 @@ async function handleMemoryCommand(message) {
   return true;
 }
 
+function parseTaskDue(title) {
+  const match = title.match(/\\s+(today|tomorrow)\\s+at\\s+(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?\\s*$/i);
+  if (!match) return { title: title.trim(), dueAt: null };
+  let hour = Number(match[2]);
+  const minute = Number(match[3] || 0);
+  const meridiem = (match[4] || "").toLowerCase();
+  if (minute > 59 || hour > 23 || hour < 0 || (meridiem && (hour < 1 || hour > 12))) {
+    return { title: title.trim(), dueAt: null };
+  }
+  if (meridiem === "pm" && hour !== 12) hour += 12;
+  if (meridiem === "am" && hour === 12) hour = 0;
+  const date = new Date();
+  if (match[1].toLowerCase() === "tomorrow") date.setDate(date.getDate() + 1);
+  date.setHours(hour, minute, 0, 0);
+  return { title: title.slice(0, match.index).trim(), dueAt: date.toISOString() };
+}
+
+function finishLocalCommand(userText, reply) {
+  addMessage(userText, "user");
+  addMessage(reply, "assistant");
+  speak(reply);
+  conversationHistory = normalizeConversation([...conversationHistory, { role: "user", content: userText }, { role: "assistant", content: reply }]);
+  persistConversation();
+}
+
+function handleTaskCommand(message) {
+  const addMatch = message.match(/^(?:please\\s+)?(?:remind me to|add task:|create task:)\\s*(.+)$/i);
+  const listMatch = /^(?:show|list)\\s+(?:all\\s+)?my tasks[?!.]*$|^what are my tasks[?!.]*$/i.test(message);
+  const completeMatch = message.match(/^(?:complete|finish|mark done)(?:\\s+task)?:\\s*(.+)$/i);
+  const deleteMatch = message.match(/^delete\\s+task:\\s*(.+)$/i);
+  if (!addMatch && !listMatch && !completeMatch && !deleteMatch) return false;
+
+  let reply = "";
+  if (addMatch) {
+    const parsed = parseTaskDue(addMatch[1].trim());
+    if (!parsed.title) {
+      reply = "Tell me what the task is, and I'll add it.";
+    } else {
+      tasks.unshift({
+        id: crypto.randomUUID(),
+        title: parsed.title.slice(0, 180),
+        dueAt: parsed.dueAt,
+        completed: false,
+        notified: false,
+        createdAt: new Date().toISOString()
+      });
+      saveTasks();
+      renderTasks();
+      reply = parsed.dueAt
+        ? "Task added: " + parsed.title + ". I'll remind you at " + new Date(parsed.dueAt).toLocaleString() + " while DECEESPHERE is open and notifications are enabled."
+        : "Task added: " + parsed.title + ". No alert time was set; you can add one in the task panel.";
+    }
+  } else if (listMatch) {
+    const active = tasks.filter(task => !task.completed);
+    reply = active.length
+      ? "You have " + active.length + " active task(s): " + active.slice(0, 6).map((task, index) => (index + 1) + ". " + task.title + (task.dueAt ? " — " + new Date(task.dueAt).toLocaleString() : "")).join("; ") + (active.length > 6 ? "; and " + (active.length - 6) + " more." : ".")
+      : "You have no active tasks right now.";
+  } else {
+    const target = (completeMatch ? completeMatch[1] : deleteMatch[1]).trim().toLowerCase();
+    const matches = tasks.filter(task => task.title.toLowerCase().includes(target));
+    if (!matches.length) {
+      reply = "I couldn't find an active task matching that description.";
+    } else if (matches.length > 1) {
+      reply = "I found several matching tasks. Use a more specific task title so I change the right one.";
+    } else if (completeMatch) {
+      matches[0].completed = true;
+      saveTasks();
+      renderTasks();
+      reply = "Marked as complete: " + matches[0].title + ".";
+    } else {
+      const removed = matches[0];
+      tasks = tasks.filter(task => task.id !== removed.id);
+      saveTasks();
+      renderTasks();
+      reply = "Deleted task: " + removed.title + ".";
+    }
+  }
+  finishLocalCommand(message, reply);
+  return true;
+}
+
 async function sendMessage(message, deviceContext = null) {
   const clean = message.trim();
   if (!clean || sendButton.disabled) return;
   if (!deviceContext && await handleMemoryCommand(clean)) return;
+  if (!deviceContext && handleTaskCommand(clean)) return;
   if (!deviceContext && /\b(analy[sz]e|scan|review|check)\b.{0,35}\b(my )?(phone|device|mobile)\b|\b(phone|device)\b.{0,35}\b(analy[sz]e|scan|review|check)\b/i.test(clean)) {
     stateLabel.textContent = "SCANNING DEVICE...";
     try { const report = await collectDeviceReport(); await sendMessage(clean, renderDeviceReport(report)); }
