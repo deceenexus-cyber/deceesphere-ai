@@ -18,7 +18,7 @@ A mobile-first Progressive Web App (PWA) designed to work in modern browsers and
 - Optional spoken command prefix: "Hey DECEESPHERE" while voice input is active
 - Conversation history saved locally in the current browser (up to 40 messages)
 - Clear-conversation control
-- Persistent Memory Bank backed by Cloudflare Workers KV (up to 30 entries per browser identity)
+- Quiet, explicit conversational memory controls backed by Cloudflare Workers KV (up to 30 entries per browser identity; no Memory Bank screen)
 - Local task list with completion and deletion controls
 - Browser notifications for due reminders while the app is open
 - Installable PWA manifest and offline-cached app shell
@@ -46,7 +46,7 @@ The browser never receives Cloudflare credentials.
 - Memories persist in Cloudflare KV and are supplied to the assistant as relevant context.
 - Each browser identity can save up to 30 memory items, each up to 240 characters.
 - Conversation history and tasks are stored locally in this browser, not in Cloudflare.
-- Users can clear conversation history, complete/delete tasks, and delete individual memories.
+- Users can explicitly save a note by saying `Remember that ...`, `Remember: ...`, `Keep in mind that ...`, or `Save this to memory: ...`. They can say `Forget ...` to remove one matching note, or `Forget everything` to clear saved notes. The memory store stays hidden from the interface.
 - This is device-level identification, not an authenticated user account. Do not save passwords, financial details, health records, or other sensitive information.
 - Clearing browser site data or localStorage can disconnect the browser from previous memories and erase local chat/tasks. There is no account recovery or cross-device sync yet.
 
@@ -84,8 +84,8 @@ The service worker caches the app shell so the interface can open offline after 
 4. Allow microphone permission for speech input.
 5. Use the voice controls to choose an available voice and speech speed.
 6. Add a task and optionally enable notifications.
-7. Save a test memory in the Memory Bank.
-8. Refresh and confirm that local chat/tasks and Cloudflare memories behave as expected.
+7. In chat, try `Remember that I prefer concise explanations.` and then ask a question where that preference is relevant.
+8. Try `Forget that I prefer concise explanations.` and confirm that the note is no longer used in later answers.
 
 ## Current limitations / next engineering stages
 
