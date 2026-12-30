@@ -20,7 +20,6 @@ jobs:
         run: |
           node --check script.js
           node --check service-worker.js
-      - name: Check Cloudflare Worker module
       - name: Check task data normalization
         run: node --test tests/task-data.test.cjs
       - name: Check Cloudflare Worker module
