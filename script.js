@@ -136,6 +136,27 @@ if (!deviceId) {
 const CHAT_STORAGE_KEY = "deceesphere_chat_" + deviceId;
 const TASK_STORAGE_KEY = "deceesphere_tasks_" + deviceId;
 let tasks = [];
+const MAX_LOCAL_TASKS = 100;
+
+function normalizeTasks(items) {
+  if (!Array.isArray(items)) return [];
+  return items
+    .filter(item => item && typeof item === "object" &&
+      typeof item.id === "string" && item.id.length > 0 &&
+      typeof item.title === "string" && item.title.trim().length > 0 &&
+      typeof item.completed === "boolean")
+    .slice(0, MAX_LOCAL_TASKS)
+    .map(item => ({
+      id: item.id.slice(0, 100),
+      title: item.title.trim().slice(0, 180),
+      dueAt: typeof item.dueAt === "string" && Number.isFinite(Date.parse(item.dueAt))
+        ? new Date(item.dueAt).toISOString() : null,
+      completed: item.completed,
+      notified: Boolean(item.notified),
+      createdAt: typeof item.createdAt === "string" && Number.isFinite(Date.parse(item.createdAt))
+        ? new Date(item.createdAt).toISOString() : new Date().toISOString()
+    }));
+}
 
 
 function escapeHtml(value) {
@@ -354,6 +375,9 @@ function handleTaskCommand(message) {
 
   let reply = "";
   if (addMatch) {
+    if (tasks.length >= MAX_LOCAL_TASKS) {
+      reply = "Your task list has reached its 100-task limit. Delete an old task before adding another.";
+    } else {
     const parsed = parseTaskDue(addMatch[1].trim());
     if (!parsed.title) {
       reply = "Tell me what the task is, and I'll add it.";
@@ -371,6 +395,7 @@ function handleTaskCommand(message) {
       reply = parsed.dueAt
         ? "Task added: " + parsed.title + ". I'll remind you at " + new Date(parsed.dueAt).toLocaleString() + " while DECEESPHERE is open and notifications are enabled."
         : "Task added: " + parsed.title + ". No alert time was set; you can add one in the task panel.";
+    }
     }
   } else if (listMatch) {
     const active = tasks.filter(task => !task.completed);
@@ -544,11 +569,12 @@ const restoreChat = () => {
 };
 restoreChat();
 function saveTasks() {
+  tasks = normalizeTasks(tasks);
   try { localStorage.setItem(TASK_STORAGE_KEY, JSON.stringify(tasks)); } catch {}
 }
 function renderTasks() {
   if (!taskList) return;
-  taskCount.textContent = tasks.filter(task => !task.completed).length + " ACTIVE";
+  if (taskCount) taskCount.textContent = tasks.filter(task => !task.completed).length + " ACTIVE";
   taskList.replaceChildren();
   if (!tasks.length) { const empty = document.createElement("p"); empty.className = "memory-empty"; empty.textContent = "No tasks yet."; taskList.append(empty); return; }
   tasks.forEach(task => {
@@ -577,6 +603,7 @@ taskForm?.addEventListener("submit", event => {
   event.preventDefault();
   const title = taskTitle.value.trim();
   if (!title) return;
+  if (tasks.length >= MAX_LOCAL_TASKS) { notificationStatus.textContent = "TASK LIMIT REACHED · DELETE AN OLD TASK"; return; }
   tasks.unshift({ id: crypto.randomUUID(), title, dueAt: taskDue.value ? new Date(taskDue.value).toISOString() : null, completed: false, notified: false, createdAt: new Date().toISOString() });
   saveTasks(); renderTasks(); taskForm.reset();
 });
@@ -586,7 +613,7 @@ notificationButton?.addEventListener("click", async () => {
   notificationStatus.textContent = permission === "granted" ? "NOTIFICATIONS ENABLED" : "NOTIFICATIONS " + permission.toUpperCase();
   if (permission === "granted") checkDueTasks();
 });
-try { tasks = JSON.parse(localStorage.getItem(TASK_STORAGE_KEY) || "[]"); if (!Array.isArray(tasks)) tasks = []; } catch { tasks = []; }
+try { tasks = normalizeTasks(JSON.parse(localStorage.getItem(TASK_STORAGE_KEY) || "[]")); } catch { tasks = []; }
 renderTasks();
 if ("Notification" in window) notificationStatus.textContent = "NOTIFICATIONS " + Notification.permission.toUpperCase();
 checkDueTasks();
