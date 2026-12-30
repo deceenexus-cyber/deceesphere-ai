@@ -41,7 +41,7 @@ import java.text.DecimalFormat
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-private const val CHAT_ENDPOINT = "https://deceesphere-ai-api.decenexus.workers.dev/chat"
+private const val CHAT_ENDPOINT = "https://deceesphere-ai-api.deceenexus.workers.dev/chat"
 private val Navy = Color(0xFF030914)
 private val Panel = Color(0xFF0B1B2B)
 private val PanelLight = Color(0xFF10263A)
