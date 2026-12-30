@@ -286,6 +286,7 @@ async function handleMemoryCommand(message) {
   }
 
   addMessage(reply, "assistant");
+  speak(reply);
   conversationHistory = [...conversationHistory, { role: "user", content: message }, { role: "assistant", content: reply }].slice(-40);
   try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(conversationHistory)); } catch {}
   stateLabel.textContent = "AI READY";
