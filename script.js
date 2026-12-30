@@ -311,8 +311,8 @@ async function handleMemoryCommand(message) {
 
   addMessage(reply, "assistant");
   speak(reply);
-  conversationHistory = [...conversationHistory, { role: "user", content: message }, { role: "assistant", content: reply }].slice(-40);
-  try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(conversationHistory)); } catch {}
+  conversationHistory = normalizeConversation([...conversationHistory, { role: "user", content: message }, { role: "assistant", content: reply }]);
+  persistConversation();
   stateLabel.textContent = "AI READY";
   input.disabled = false;
   sendButton.disabled = false;
@@ -339,13 +339,14 @@ async function sendMessage(message, deviceContext = null) {
   input.disabled = true;
   sendButton.disabled = true;
   stateLabel.textContent = "THINKING...";
-  // Keep every message within the 1,200-character limit enforced by the Worker.
-  // Send complete user/assistant turns only. Some model templates reject
-  // histories that begin with an assistant message after the 8-message trim.
-  const messageForAI = deviceContext ? clean + "\n\nThe user explicitly requested a phone analysis. Analyse only these browser-exposed readings; explain limitations and do not infer unavailable hardware data:\n" + deviceContext.slice(0, 850) : clean;
+  // Keep ten recent messages (five complete turns) within the Worker request limit.
+  // The current user message is always retained and the history starts on a user turn.
+  const messageForAI = deviceContext
+    ? clean.slice(0, 300) + "\n\nThe user explicitly requested a phone analysis. Analyse only these browser-exposed readings; explain limitations and do not infer unavailable hardware data:\n" + deviceContext.slice(0, 650)
+    : clean;
   const outgoingHistory = [...conversationHistory, { role: "user", content: messageForAI }]
-    .slice(-8)
-    .map(item => ({ role: item.role, content: item.content.slice(0, 1200) }));
+    .slice(-MAX_CONTEXT_MESSAGES)
+    .map(item => ({ role: item.role, content: item.content.slice(0, MAX_CONTEXT_CHARS) }));
   while (outgoingHistory.length && outgoingHistory[0].role !== "user") outgoingHistory.shift();
   while (outgoingHistory.length && outgoingHistory[outgoingHistory.length - 1].role !== "user") outgoingHistory.pop();
 
