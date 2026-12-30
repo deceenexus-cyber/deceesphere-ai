@@ -1,4 +1,4 @@
-package com.deceenexus.deceesphere
+package com.deceenexus.deceesphereai
 
 import android.app.Activity
 import android.app.usage.UsageStatsManager
@@ -16,14 +16,9 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -45,11 +40,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { DeceesphereScreen(this) }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // Compose refreshes when the user returns from Usage Access settings.
     }
 }
 
@@ -105,7 +95,7 @@ private fun DeceesphereScreen(activity: Activity) {
     val context = activity
     MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, background = Navy, surface = Panel)) {
         Column(Modifier.fillMaxSize().background(Navy).padding(18.dp)) {
-            Text("DECEESPHERE", color = Cyan, fontSize = 12.sp, letterSpacing = 3.sp)
+            Text("DECEESPHERE AI", color = Cyan, fontSize = 12.sp, letterSpacing = 3.sp)
             Text("NATIVE DEVICE SCAN", color = Color.White, fontSize = 23.sp)
             Text("ANDROID COMPANION // LOCAL TELEMETRY", color = Muted, fontSize = 10.sp)
             Spacer(Modifier.height(18.dp))
