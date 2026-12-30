@@ -1,5 +1,6 @@
 const API_BASE = "https://deceesphere-ai-api.deceenexus.workers.dev";
 const API_URL = `${API_BASE}/chat`;
+const MEMORY_URL = `${API_BASE}/memory`;
 
 const form = document.querySelector("#chat-form");
 const input = document.querySelector("#message-input");
@@ -191,9 +192,87 @@ function loadSpeechVoices() {
   select.onchange = () => localStorage.setItem("deceesphere_voice_name", select.value);
 }
 
+async function handleMemoryCommand(message) {
+  const rememberMatch = message.match(/^(?:please\\s+)?(?:remember(?:\\s+that)?|keep\\s+in\\s+mind(?:\\s+that)?|save\\s+this(?:\\s+to\\s+memory)?):?\\s+(.+)$/i);
+  const forgetAll = /^(?:please\\s+)?(?:forget|delete|clear)\\s+(?:all|everything)(?:\\s+(?:of\\s+)?(?:my\\s+)?memories)?[.!]?$/i.test(message);
+  const forgetMatch = message.match(/^(?:please\\s+)?(?:forget|delete)\\s+(?:that\\s+)?(.+)$/i);
+  if (!rememberMatch && !forgetAll && !forgetMatch) return false;
+
+  addMessage(message, "user");
+  input.value = "";
+  input.disabled = true;
+  sendButton.disabled = true;
+  stateLabel.textContent = "UPDATING PERSONAL CONTEXT...";
+  let reply = "";
+
+  try {
+    let response;
+    if (rememberMatch) {
+      const memory = rememberMatch[1].trim().replace(/[.!?]+$/, "");
+      if (!memory || memory.length > 240) {
+        throw new Error("Please keep a saved note between 1 and 240 characters.");
+      }
+      response = await fetch(MEMORY_URL + "?deviceId=" + encodeURIComponent(deviceId), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ memory })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "I couldn't save that information.");
+      reply = data.message === "That memory is already saved."
+        ? "I already have that information saved. I'll keep using it when it's relevant."
+        : "Got it. I'll remember that and use it when it's relevant.";
+    } else if (forgetAll) {
+      response = await fetch(MEMORY_URL + "?deviceId=" + encodeURIComponent(deviceId), {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clearAll: true })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "I couldn't clear saved information.");
+      reply = "I've cleared the saved personal context for this browser.";
+    } else {
+      const target = forgetMatch[1].trim().replace(/[.!?]+$/, "").toLowerCase();
+      response = await fetch(MEMORY_URL + "?deviceId=" + encodeURIComponent(deviceId));
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "I couldn't check saved information.");
+      const matches = (Array.isArray(data.memories) ? data.memories : []).filter(item =>
+        item && typeof item.text === "string" &&
+        (item.text.toLowerCase() === target || item.text.toLowerCase().includes(target))
+      );
+      if (matches.length === 0) {
+        reply = "I couldn't find a saved note matching that description, so nothing was deleted.";
+      } else if (matches.length > 1) {
+        reply = "I found more than one matching note. Please describe the exact information you want me to forget.";
+      } else {
+        response = await fetch(MEMORY_URL + "?deviceId=" + encodeURIComponent(deviceId), {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: matches[0].id })
+        });
+        const deleted = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(deleted.error || "I couldn't delete that saved information.");
+        reply = "Okay. I've removed that saved information.";
+      }
+    }
+  } catch (error) {
+    reply = "I couldn't update saved personal context: " + error.message;
+  }
+
+  addMessage(reply, "assistant");
+  conversationHistory = [...conversationHistory, { role: "user", content: message }, { role: "assistant", content: reply }].slice(-40);
+  try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(conversationHistory)); } catch {}
+  stateLabel.textContent = "AI READY";
+  input.disabled = false;
+  sendButton.disabled = false;
+  input.focus();
+  return true;
+}
+
 async function sendMessage(message, deviceContext = null) {
   const clean = message.trim();
   if (!clean || sendButton.disabled) return;
+  if (!deviceContext && await handleMemoryCommand(clean)) return;
   if (!deviceContext && /\b(analy[sz]e|scan|review|check)\b.{0,35}\b(my )?(phone|device|mobile)\b|\b(phone|device)\b.{0,35}\b(analy[sz]e|scan|review|check)\b/i.test(clean)) {
     stateLabel.textContent = "SCANNING DEVICE...";
     try { const report = await collectDeviceReport(); await sendMessage(clean, renderDeviceReport(report)); }
