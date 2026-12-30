@@ -193,9 +193,9 @@ function loadSpeechVoices() {
 }
 
 async function handleMemoryCommand(message) {
-  const rememberMatch = message.match(/^(?:please\\s+)?(?:remember(?:\\s+that)?|keep\\s+in\\s+mind(?:\\s+that)?|save\\s+this(?:\\s+to\\s+memory)?):?\\s+(.+)$/i);
-  const forgetAll = /^(?:please\\s+)?(?:forget|delete|clear)\\s+(?:all|everything)(?:\\s+(?:of\\s+)?(?:my\\s+)?memories)?[.!]?$/i.test(message);
-  const forgetMatch = message.match(/^(?:please\\s+)?(?:forget|delete)\\s+(?:that\\s+)?(.+)$/i);
+  const rememberMatch = message.match(/^(?:please\s+)?(?:remember(?:\s+that)?|keep\s+in\s+mind(?:\s+that)?|save\s+this(?:\s+to\s+memory)?):?\s+(.+)$/i);
+  const forgetAll = /^(?:please\s+)?(?:forget|delete|clear)\s+(?:all|everything)(?:\s+(?:of\s+)?(?:my\s+)?memories)?[.!]?$/i.test(message);
+  const forgetMatch = message.match(/^(?:please\s+)?(?:forget|delete)\s+(?:that\s+)?(.+)$/i);
   if (!rememberMatch && !forgetAll && !forgetMatch) return false;
 
   addMessage(message, "user");
