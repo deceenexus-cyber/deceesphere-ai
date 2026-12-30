@@ -321,7 +321,7 @@ async function handleMemoryCommand(message) {
 }
 
 function parseTaskDue(title) {
-  const match = title.match(/\\s+(today|tomorrow)\\s+at\\s+(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?\\s*$/i);
+  const match = title.match(/\s+(today|tomorrow)\s+at\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*$/i);
   if (!match) return { title: title.trim(), dueAt: null };
   let hour = Number(match[2]);
   const minute = Number(match[3] || 0);
@@ -346,10 +346,10 @@ function finishLocalCommand(userText, reply) {
 }
 
 function handleTaskCommand(message) {
-  const addMatch = message.match(/^(?:please\\s+)?(?:remind me to|add task:|create task:)\\s*(.+)$/i);
-  const listMatch = /^(?:show|list)\\s+(?:all\\s+)?my tasks[?!.]*$|^what are my tasks[?!.]*$/i.test(message);
-  const completeMatch = message.match(/^(?:complete|finish|mark done)(?:\\s+task)?:\\s*(.+)$/i);
-  const deleteMatch = message.match(/^delete\\s+task:\\s*(.+)$/i);
+  const addMatch = message.match(/^(?:please\s+)?(?:remind me to|add task:|create task:)\s*(.+)$/i);
+  const listMatch = /^(?:show|list)\s+(?:all\s+)?my tasks[?!.]*$|^what are my tasks[?!.]*$/i.test(message);
+  const completeMatch = message.match(/^(?:complete|finish|mark done)(?:\s+task)?:\s*(.+)$/i);
+  const deleteMatch = message.match(/^delete\s+task:\s*(.+)$/i);
   if (!addMatch && !listMatch && !completeMatch && !deleteMatch) return false;
 
   let reply = "";
