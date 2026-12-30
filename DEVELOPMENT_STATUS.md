@@ -12,6 +12,8 @@ Updated: 2026-12-30
 
 - Cloudflare Workers AI chat backend
 - General-purpose assistant prompt with supplementary personal memory
+- Quiet conversational commands to explicitly save, recall through future chat context, or forget personal notes without exposing a Memory Bank screen
+- Clear memory-service failure reporting instead of silently treating a storage outage as an empty memory collection
 - Response generation limit increased to 1,400 tokens
 - Markdown rendering for assistant responses
 - Browser speech recognition where supported
