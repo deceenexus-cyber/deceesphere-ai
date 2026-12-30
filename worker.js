@@ -125,7 +125,7 @@ export default {
       typeof message.content === "string" &&
       message.content.trim().length > 0 &&
       message.content.trim().length <= 1200
-    ).slice(-8);
+    ).slice(-10);
     while (candidates.length && candidates[0].role !== "user") candidates.shift();
     const messages = [];
     for (const message of candidates) {
@@ -163,6 +163,8 @@ export default {
       "When the user asks what you know about them, inspect saved memories and answer directly using relevant details. Do not ask them to repeat information already saved.",
       "Do not claim to access a device, account, file, website, GitHub repository or live information unless a connected tool actually did so.",
       "The assistant identity is DECEESPHERE AI. The creator brand is DECEE NEXUS.",
+      "Use the recent conversation as active context. Resolve short follow-ups, pronouns and references such as 'it', 'that one', 'the second option' or 'continue' from the preceding turns when the reference is clear. Do not ask the user to repeat details already present in the recent conversation.",
+      "Treat the latest user message as the main request, but preserve relevant constraints, decisions and unfinished tasks from earlier turns. If multiple references are plausible, ask one concise clarification instead of guessing.",
       "Give complete answers. For explanations, include a short conclusion and finish every sentence and list item; do not stop mid-sentence. Use enough detail to answer the question, but avoid unnecessary repetition.",
       "If uncertain, explain what is ambiguous rather than fabricating facts.",
       memoryContext
