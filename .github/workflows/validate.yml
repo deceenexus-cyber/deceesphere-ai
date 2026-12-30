@@ -1,0 +1,24 @@
+name: Validate DECEESPHERE AI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser JavaScript
+        run: |
+          node --check script.js
+          node --check service-worker.js
+      - name: Check Cloudflare Worker module
+        run: node --input-type=module --check < worker.js
