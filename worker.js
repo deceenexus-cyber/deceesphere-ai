@@ -47,45 +47,6 @@ function withinRequestLimit(ip) {
   return true;
 }
 
-async function searchFreeKnowledge(query) {
-  const endpoint = new URL("https://en.wikipedia.org/w/api.php");
-  endpoint.searchParams.set("action", "query");
-  endpoint.searchParams.set("generator", "search");
-  endpoint.searchParams.set("gsrsearch", query.slice(0, 300));
-  endpoint.searchParams.set("gsrlimit", "5");
-  endpoint.searchParams.set("prop", "extracts|info");
-  endpoint.searchParams.set("exintro", "1");
-  endpoint.searchParams.set("explaintext", "1");
-  endpoint.searchParams.set("inprop", "url");
-  endpoint.searchParams.set("format", "json");
-  endpoint.searchParams.set("origin", "*");
-
-  const response = await fetch(endpoint, {
-    headers: {
-      "Accept": "application/json",
-      "User-Agent": "DECEESPHERE-AI/1.0 (personal learning assistant)"
-    },
-    signal: AbortSignal.timeout(7000)
-  });
-  if (!response.ok) throw new Error("Knowledge search returned HTTP " + response.status);
-  const data = await response.json();
-  const pages = Object.values(data?.query?.pages || {}).slice(0, 5);
-  return pages.map(page => ({
-    title: page.title || "Untitled",
-    url: page.fullurl || ("https://en.wikipedia.org/?curid=" + page.pageid),
-    description: page.extract || ""
-  })).filter(page => page.description);
-}
-
-function getKnowledgeQuery(message) {
-  const text = message.trim();
-  const explicit = /^(please\s+)?(search|google|browse|look up|find online|check online|research online)\b/i.test(text);
-  const current = /\b(latest|current|currently|today|tonight|yesterday|recent|this week|this month|2026|2027|now)\b/i.test(text);
-  if (!explicit && !current) return null;
-  return text
-    .replace(/^(please\s+)?(search( the web)?( for)?|google|browse( for)?|look up|find online|check online|research online)\s*/i, "")
-    .trim() || text;
-}
 
 export default {
   async fetch(request, env) {
@@ -177,9 +138,7 @@ export default {
       "You are a general-purpose AI assistant first. Use your trained knowledge and reasoning for ordinary questions even when they are not in saved memories.",
       "Saved memories are supplementary personal context, not your knowledge base or a restriction on what you can answer. Use them only when relevant to the user's identity, preferences, goals, projects or earlier decisions.",
       "For questions about public people, names, concepts, products, places and organizations, answer from general knowledge when you can identify the subject. For private people or DECEESPHERE community members, never invent identity or membership details.",
-      "Use the web_search tool when the user asks you to search/browse/check online, or when the answer depends on current, recent, changing or otherwise up-to-date information. Do not use it for ordinary stable knowledge questions that you can answer reliably.",
-      "When you use web_search, base current factual claims on the returned results. Mention uncertainty if sources are weak or conflicting. Include useful source links in Markdown as [Source title](URL). Never invent sources or URLs.",
-      "If web search is unavailable or fails, say that live search could not be completed and clearly distinguish your general-knowledge answer from verified current information.",
+      "Answer from your trained knowledge and reasoning. Be transparent when a question requires live or very recent information that you cannot verify; never pretend to have searched the web or invent sources.",
       "When the user asks what you know about them, inspect saved memories and answer directly using relevant details. Do not ask them to repeat information already saved.",
       "Do not claim to access a device, account, file, website, GitHub repository or live information unless a connected tool actually did so.",
       "The assistant identity is DECEESPHERE AI. The creator brand is DECEE NEXUS.",
@@ -188,31 +147,13 @@ export default {
     ].join(" ");
 
     try {
-      const lastUserMessage = messages[messages.length - 1].content;
-      const knowledgeQuery = getKnowledgeQuery(lastUserMessage);
-      let sources = [];
-      let knowledgeContext = "";
-      if (knowledgeQuery) {
-        try {
-          const pages = await searchFreeKnowledge(knowledgeQuery);
-          sources = pages.map(page => ({ title: page.title, url: page.url }));
-          knowledgeContext = pages.length
-            ? "Free reference lookup results from Wikipedia (not a full web search; may not include breaking news):\\n" +
-              pages.map((page, index) => (index + 1) + ". " + page.title + "\\n" + page.description.slice(0, 1800) + "\\nSource: " + page.url).join("\\n\\n")
-            : "The free reference lookup returned no matching Wikipedia articles. Do not claim a full web search was completed. Answer from general knowledge only if appropriate and state that no live web search was available.";
-        } catch (searchError) {
-          console.error("Free knowledge lookup failed:", searchError?.message || "Unknown error");
-          knowledgeContext = "The free reference lookup failed. Do not claim a live web search was completed. Answer from general knowledge only if appropriate and be transparent about current facts.";
-        }
-      }
-
       const conversation = [
-        { role: "system", content: systemPrompt + (knowledgeContext ? "\\n\\n" + knowledgeContext : "") },
+        { role: "system", content: systemPrompt },
         ...messages
       ];
       const result = await env.AI.run(MODEL, {
         messages: conversation,
-        max_tokens: knowledgeQuery ? 900 : 640,
+        max_tokens: 640,
         temperature: 0.6,
         top_p: 0.9,
         chat_template_kwargs: { enable_thinking: false }
@@ -223,7 +164,7 @@ export default {
         console.error("Workers AI returned no text. Result keys:", Object.keys(result || {}));
         return json({ error: "The AI model did not provide text. Please try again." }, 502);
       }
-      return json({ reply, sources, model: MODEL, memoryCount: memories.length });
+      return json({ reply, model: MODEL, memoryCount: memories.length });
     } catch (error) {
       console.error("Workers AI request failed:", error?.message || "Unknown error");
       return json({ error: "DECEESPHERE couldn't complete that request. Please try again shortly." }, 502);
