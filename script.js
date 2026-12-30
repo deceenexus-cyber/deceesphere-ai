@@ -100,7 +100,31 @@ function renderDeviceReport(r){
 }
 
 
+const MAX_CONTEXT_MESSAGES = 10;
+const MAX_CONTEXT_CHARS = 1000;
 let conversationHistory = [];
+
+function normalizeConversation(items) {
+  if (!Array.isArray(items)) return [];
+  const normalized = [];
+  for (const item of items) {
+    if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string") continue;
+    const content = item.content.trim().slice(0, MAX_CONTEXT_CHARS);
+    if (!content) continue;
+    if (normalized.length && normalized[normalized.length - 1].role === item.role) {
+      normalized[normalized.length - 1] = { role: item.role, content };
+    } else {
+      normalized.push({ role: item.role, content });
+    }
+  }
+  while (normalized.length && normalized[0].role !== "user") normalized.shift();
+  while (normalized.length && normalized[normalized.length - 1].role !== "assistant") normalized.pop();
+  return normalized.slice(-40);
+}
+
+function persistConversation() {
+  try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(conversationHistory)); } catch {}
+}
 let deferredInstallPrompt = null;
 const VOICE_ENABLED_KEY = "deceesphere_voice_enabled";
 let voiceEnabled = localStorage.getItem(VOICE_ENABLED_KEY) !== "false";
@@ -338,9 +362,9 @@ async function sendMessage(message, deviceContext = null) {
     if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
     if (typeof data.reply !== "string" || !data.reply.trim()) throw new Error("The AI returned an empty response. Please try again.");
     const reply = data.reply.trim();
-    // Keep the full reply visible, but store a safe-length copy for the next request.
-    conversationHistory = [...outgoingHistory, { role: "assistant", content: reply }].slice(-40);
-    try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(conversationHistory)); } catch {}
+    // Keep the full reply visible; bound saved context to keep future requests quick.
+    conversationHistory = normalizeConversation([...outgoingHistory, { role: "assistant", content: reply }]);
+    persistConversation();
     addMessage(reply, "assistant");
     stateLabel.textContent = "AI READY";
     speak(reply);
@@ -348,9 +372,20 @@ async function sendMessage(message, deviceContext = null) {
     const message = error.name === "AbortError"
       ? "That request took too long. Please try again."
       : error.message;
-    conversationHistory = outgoingHistory.slice(-40);
-    try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(conversationHistory)); } catch {}
-    addMessage(`I couldn't reach my AI brain: ${message}`, "assistant");
+    // Do not store an unanswered user turn: it can corrupt the next chat template.
+    addMessage(`I couldn't complete that request: ${message}`, "assistant");
+    const errorBubble = messages.lastElementChild;
+    const retryButton = document.createElement("button");
+    retryButton.type = "button";
+    retryButton.className = "utility-button retry-button";
+    retryButton.textContent = "RETRY REQUEST";
+    retryButton.addEventListener("click", () => {
+      const failedBubble = errorBubble.previousElementSibling;
+      failedBubble?.remove();
+      errorBubble.remove();
+      sendMessage(clean, deviceContext);
+    }, { once: true });
+    errorBubble?.querySelector(".message-content")?.append(retryButton);
     stateLabel.textContent = "CONNECTION ISSUE";
   } finally {
     clearTimeout(requestTimeout);
@@ -418,7 +453,7 @@ const restoreChat = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || "[]");
     if (Array.isArray(saved) && saved.length) {
-      conversationHistory = saved.filter(item => item && ["user", "assistant"].includes(item.role) && typeof item.content === "string").slice(-40);
+      conversationHistory = normalizeConversation(saved);
       messages.replaceChildren();
       conversationHistory.forEach(item => addMessage(item.content, item.role));
     }
