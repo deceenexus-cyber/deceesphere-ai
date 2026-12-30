@@ -227,11 +227,14 @@ async function sendMessage(message) {
   while (outgoingHistory.length && outgoingHistory[0].role !== "user") outgoingHistory.shift();
   while (outgoingHistory.length && outgoingHistory[outgoingHistory.length - 1].role !== "user") outgoingHistory.pop();
 
+  const controller = new AbortController();
+  const requestTimeout = setTimeout(() => controller.abort(), 30000);
   try {
     const response = await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: outgoingHistory, deviceId })
+      body: JSON.stringify({ messages: outgoingHistory, deviceId }),
+      signal: controller.signal
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
@@ -243,9 +246,13 @@ async function sendMessage(message) {
     stateLabel.textContent = "AI READY";
     speak(reply);
   } catch (error) {
-    addMessage(`I couldn't reach my AI brain: ${error.message}`, "assistant");
+    const message = error.name === "AbortError"
+      ? "That request took too long. Please try again."
+      : error.message;
+    addMessage(`I couldn't reach my AI brain: ${message}`, "assistant");
     stateLabel.textContent = "CONNECTION ISSUE";
   } finally {
+    clearTimeout(requestTimeout);
     input.disabled = false;
     sendButton.disabled = false;
     input.focus();
