@@ -29,7 +29,7 @@ A mobile-first Progressive Web App (PWA) designed to work in modern browsers and
 - No AI provider API key in frontend code
 - Phone readings are collected only when the user presses the scan control or explicitly asks the assistant to analyse the phone; readings are sent to the AI only for that requested analysis
 
-## Architecture
+## Native Android companion\n\nAn initial native Android diagnostics app is being added under `android/`. It can read internal storage capacity/free space, physical RAM totals/availability, battery percentage, device details, and recent app usage after the user grants Android Usage Access. Its first version is a separate app and does not yet bridge readings into the PWA chat. A GitHub Actions workflow builds a debug APK artifact.\n\n## Architecture
 
 - `index.html`, `style.css`, `script.js`: browser interface and client features
 - `manifest.webmanifest`: installable PWA metadata
