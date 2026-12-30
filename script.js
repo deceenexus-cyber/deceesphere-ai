@@ -176,7 +176,8 @@ async function sendMessage(message, deviceContext = null) {
   // Keep every message within the 1,200-character limit enforced by the Worker.
   // Send complete user/assistant turns only. Some model templates reject
   // histories that begin with an assistant message after the 8-message trim.
-  const messageForAI = deviceContext ? clean + "\\n\\nThe user explicitly requested a phone analysis. Analyse only these browser-exposed readings; explain limitations and do not infer unavailable hardware data:\\n" + deviceContext : clean;\n  const outgoingHistory = [...conversationHistory, { role: "user", content: messageForAI }]
+  const messageForAI = deviceContext ? clean + "\n\nThe user explicitly requested a phone analysis. Analyse only these browser-exposed readings; explain limitations and do not infer unavailable hardware data:\n" + deviceContext.slice(0, 850) : clean;
+  const outgoingHistory = [...conversationHistory, { role: "user", content: messageForAI }]
     .slice(-8)
     .map(item => ({ role: item.role, content: item.content.slice(0, 1200) }));
   while (outgoingHistory.length && outgoingHistory[0].role !== "user") outgoingHistory.shift();
