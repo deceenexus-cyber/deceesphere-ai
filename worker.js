@@ -79,11 +79,11 @@ async function searchFreeKnowledge(query) {
 
 function getKnowledgeQuery(message) {
   const text = message.trim();
-  const explicit = /^(please\\s+)?(search|google|browse|look up|find online|check online|research online)\\b/i.test(text);
-  const current = /\\b(latest|current|currently|today|tonight|yesterday|recent|this week|this month|2026|2027|now)\\b/i.test(text);
+  const explicit = /^(please\s+)?(search|google|browse|look up|find online|check online|research online)\b/i.test(text);
+  const current = /\b(latest|current|currently|today|tonight|yesterday|recent|this week|this month|2026|2027|now)\b/i.test(text);
   if (!explicit && !current) return null;
   return text
-    .replace(/^(please\\s+)?(search( the web)?( for)?|google|browse( for)?|look up|find online|check online|research online)\\s*/i, "")
+    .replace(/^(please\s+)?(search( the web)?( for)?|google|browse( for)?|look up|find online|check online|research online)\s*/i, "")
     .trim() || text;
 }
 
