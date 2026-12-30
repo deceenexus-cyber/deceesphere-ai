@@ -93,7 +93,7 @@ function addMessage(text, sender, sources = []) {
     const sourceBox = document.createElement("div");
     sourceBox.className = "message-sources";
     const sourceLabel = document.createElement("small");
-    sourceLabel.textContent = "WEB SOURCES";
+    sourceLabel.textContent = "REFERENCE SOURCES";
     const sourceList = document.createElement("ul");
     sources.slice(0, 5).forEach(source => {
       if (!source || typeof source.title !== "string" || typeof source.url !== "string" || !/^https?:\\/\\//i.test(source.url)) return;
