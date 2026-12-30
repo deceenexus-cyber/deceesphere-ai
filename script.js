@@ -74,7 +74,7 @@ function renderMarkdown(markdown) {
   return output.join("");
 }
 
-function addMessage(text, sender, sources = []) {
+function addMessage(text, sender) {
   const article = document.createElement("article");
   article.className = `message ${sender === "user" ? "user-message" : "assistant-message"}`;
   const avatar = document.createElement("span");
@@ -89,28 +89,6 @@ function addMessage(text, sender, sources = []) {
   if (sender === "assistant") paragraph.innerHTML = renderMarkdown(text);
   else paragraph.textContent = text;
   content.append(name, paragraph);
-  if (sender === "assistant" && Array.isArray(sources) && sources.length) {
-    const sourceBox = document.createElement("div");
-    sourceBox.className = "message-sources";
-    const sourceLabel = document.createElement("small");
-    sourceLabel.textContent = "REFERENCE SOURCES";
-    const sourceList = document.createElement("ul");
-    sources.slice(0, 5).forEach(source => {
-      if (!source || typeof source.title !== "string" || typeof source.url !== "string" || !/^https?:\\/\\//i.test(source.url)) return;
-      const item = document.createElement("li");
-      const link = document.createElement("a");
-      link.href = source.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = source.title;
-      item.append(link);
-      sourceList.append(item);
-    });
-    if (sourceList.children.length) {
-      sourceBox.append(sourceLabel, sourceList);
-      content.append(sourceBox);
-    }
-  }
   article.append(avatar, content);
   messages.append(article);
   messages.scrollTop = messages.scrollHeight;
@@ -242,7 +220,7 @@ async function sendMessage(message) {
     const reply = data.reply.trim();
     // Keep the full reply visible, but store a safe-length copy for the next request.
     conversationHistory = [...outgoingHistory, { role: "assistant", content: reply.slice(0, 1200) }].slice(-8);
-    addMessage(reply, "assistant", data.sources || []);
+    addMessage(reply, "assistant");
     stateLabel.textContent = "AI READY";
     speak(reply);
   } catch (error) {
