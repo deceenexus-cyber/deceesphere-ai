@@ -330,3 +330,5 @@ body.ai-speaking .orb{animation:core-speaking .8s ease-in-out infinite}
 .system-status.offline{color:#ff9b9b}.system-status.offline i{background:#ff6b6b;box-shadow:0 0 8px #ff6b6b}
 
 .telemetry-cell #backend-status[data-state="offline"]{color:#ff9292}.telemetry-cell #backend-status[data-state="partial"]{color:#f4c879}.telemetry-cell #backend-status[data-state="online"]{color:#77e8c4}
+
+.retry-button{margin-top:10px;padding:8px 12px;border:1px solid rgba(93,219,255,.38);color:#a9eaff;background:rgba(8,43,65,.65);font:8px "DM Mono",monospace;letter-spacing:.12em}.retry-button:active{transform:translateY(1px)}
