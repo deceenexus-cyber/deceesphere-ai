@@ -6,7 +6,8 @@ A mobile-first Progressive Web App (PWA) designed to work in modern browsers and
 
 ## Current capabilities
 
-- Responsive dark blue / cyan assistant interface
+- Responsive JARVIS-inspired dark blue / cyan command-centre interface
+- On-demand phone diagnostics using browser-exposed device and connection information
 - AI chat through a Cloudflare Worker and Workers AI
 - General-purpose answers with personal memory context
 - Longer generated responses (up to 1,400 output tokens)
@@ -22,6 +23,7 @@ A mobile-first Progressive Web App (PWA) designed to work in modern browsers and
 - Browser notifications for due reminders while the app is open
 - Installable PWA manifest and offline-cached app shell
 - No AI provider API key in frontend code
+- Phone readings are collected only when the user presses the scan control or explicitly asks the assistant to analyse the phone; readings are sent to the AI only for that requested analysis
 
 ## Architecture
 
@@ -56,6 +58,12 @@ The browser never receives Cloudflare credentials.
 - Text-to-speech voices depend on voices installed by the operating system/browser.
 - "Hey DECEESPHERE" is a spoken prefix recognised during an active microphone session; it is not an always-listening background wake word.
 
+## Phone diagnostics and privacy
+
+The phone analysis panel reads only information exposed by the current browser, such as browser/platform identification, display size, online status, coarse processor-thread and memory hints where supported, browser storage estimates, network quality hints, and battery level/charging state only where the browser exposes the Battery Status API. Availability varies by browser and Android version. Browser storage quota is not the phone's total storage capacity. Processor threads and memory hints are not a full hardware benchmark.
+
+A normal chat does not continuously collect phone telemetry. The user must press **RUN PHONE ANALYSIS** or explicitly request a phone/device scan in chat. The resulting readings are included in the AI request only for that requested analysis. A web app cannot reliably inspect CPU temperature, battery health, exact RAM usage, running processes, installed apps, or full device storage, and it cannot control Android system settings. Those capabilities require a native Android companion with separately granted permissions.
+
 ## Offline behavior
 
 The service worker caches the app shell so the interface can open offline after its first successful load. AI chat, Cloudflare memory operations and notifications that need active page execution still require the relevant online/browser capabilities.
@@ -83,7 +91,7 @@ The service worker caches the app shell so the interface can open offline after 
 
 - No authenticated user accounts or cross-device sync.
 - No live web-search retrieval integrated into AI responses.
-- No native Android companion app or direct device-control actions.
+- No native Android companion app or direct device-control actions. Phone diagnostics are limited to browser-exposed readings.
 - No guaranteed background wake-word detection.
 - Reminder delivery is not guaranteed while the app is closed or suspended.
 - Camera/visual understanding and smart-home integrations are not implemented.
