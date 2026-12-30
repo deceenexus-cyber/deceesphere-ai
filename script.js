@@ -102,10 +102,32 @@ function addMessage(text, sender) {
 function speak(text) {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.rate = 1;
+  const spokenText = text
+    .replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g, " Code block omitted. ")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, "$1")
+    .replace(/[#*_~>]/g, "")
+    .replace(/\n{2,}/g, ". ");
+  const utterance = new SpeechSynthesisUtterance(spokenText);
+  utterance.rate = Number(document.querySelector("#voice-rate")?.value || 1);
   utterance.pitch = 1;
+  const voiceName = document.querySelector("#voice-select")?.value;
+  const voice = window.speechSynthesis.getVoices().find(item => item.name === voiceName);
+  if (voice) utterance.voice = voice;
+  utterance.onstart = () => { stateLabel.textContent = "SPEAKING..."; };
+  utterance.onend = () => { if (stateLabel.textContent === "SPEAKING...") stateLabel.textContent = "AI READY"; };
+  utterance.onerror = () => { if (stateLabel.textContent === "SPEAKING...") stateLabel.textContent = "AI READY"; };
   window.speechSynthesis.speak(utterance);
+}
+
+function loadSpeechVoices() {
+  const select = document.querySelector("#voice-select");
+  if (!select || !("speechSynthesis" in window)) return;
+  const previous = select.value;
+  select.replaceChildren(new Option("SYSTEM DEFAULT", ""));
+  window.speechSynthesis.getVoices()
+    .filter(voice => /^en(-|_)/i.test(voice.lang))
+    .forEach(voice => select.append(new Option(voice.name + " (" + voice.lang + ")", voice.name)));
+  if ([...select.options].some(option => option.value === previous)) select.value = previous;
 }
 
 async function requestMemory(path = "", options = {}) {
@@ -265,10 +287,12 @@ if (SpeechRecognition) {
     }
   });
   recognition.addEventListener("result", event => {
-    const transcript = event.results[0][0].transcript;
+    let transcript = event.results[0][0].transcript.trim();
     micButton.classList.remove("listening");
     micLabel.textContent = "TAP TO SPEAK";
-    sendMessage(transcript);
+    transcript = transcript.replace(/^(hey\\s+)?deceesphere[,\\s]*/i, "");
+    if (/^(stop|quiet|silence)( speaking)?[.! ]*$/i.test(transcript)) { window.speechSynthesis?.cancel(); stateLabel.textContent = "AI READY"; return; }
+    if (transcript) sendMessage(transcript);
   });
   recognition.addEventListener("end", () => {
     micButton.classList.remove("listening");
@@ -318,4 +342,6 @@ installButton?.addEventListener("click", async () => {
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
 }
+loadSpeechVoices();
+if ("speechSynthesis" in window) window.speechSynthesis.addEventListener?.("voiceschanged", loadSpeechVoices);
 loadMemories();
