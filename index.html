@@ -24,12 +24,12 @@
         <span class="brand-mark"><span></span><span></span><span></span></span>
         <span class="brand-copy"><strong>DECEESPHERE</strong><small>DECEE NEXUS // INTELLIGENCE SYSTEM</small></span>
       </a>
-      <div class="system-status"><i></i><span>SYSTEM ONLINE</span></div>
+      <div class="system-status" id="system-status"><i></i><span>SYSTEM ONLINE</span></div>
     </header>
 
     <section class="hud-intro">
       <div><p class="eyebrow">PERSONAL INTELLIGENCE INTERFACE <span>// 001</span></p><h1>Good day.<br><span>I'm listening.</span></h1></div>
-      <p class="hero-note">Your command interface is ready.<br>Think it. Say it. Let's make it happen.</p>
+      <p class="hero-note"><strong id="hud-clock">--:--:--</strong><br><span id="hud-date">INITIALISING LOCAL CLOCK</span></p>
     </section>
 
     <section class="hud-stage" aria-label="DECEESPHERE holographic interface">
@@ -46,7 +46,7 @@
     </section>
 
     <section class="quick-telemetry" aria-label="System overview">
-      <div class="telemetry-cell"><small>CONNECTION</small><strong><i></i> ESTABLISHED</strong></div>
+      <div class="telemetry-cell"><small>CONNECTION</small><strong id="network-status"><i></i> CHECKING...</strong></div>
       <div class="telemetry-cell"><small>VOICE INTERFACE</small><strong>STANDBY</strong></div>
       <div class="telemetry-cell"><small>DEVICE SCAN</small><strong>ON REQUEST</strong></div>
     </section>
