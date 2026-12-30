@@ -170,7 +170,7 @@ function loadSpeechVoices() {
 async function sendMessage(message, deviceContext = null) {
   const clean = message.trim();
   if (!clean || sendButton.disabled) return;
-  if (!deviceContext && /\\b(analy[sz]e|scan|review|check)\\b.{0,35}\\b(my )?(phone|device|mobile)\\b|\\b(phone|device)\\b.{0,35}\\b(analy[sz]e|scan|review|check)\\b/i.test(clean)) {
+  if (!deviceContext && /\b(analy[sz]e|scan|review|check)\b.{0,35}\b(my )?(phone|device|mobile)\b|\b(phone|device)\b.{0,35}\b(analy[sz]e|scan|review|check)\b/i.test(clean)) {
     stateLabel.textContent = "SCANNING DEVICE...";
     try { const report = await collectDeviceReport(); await sendMessage(clean, renderDeviceReport(report)); }
     catch { await sendMessage(clean + " (Device scan unavailable in this browser.)", "scan-unavailable"); }
