@@ -19,6 +19,29 @@ const taskList = document.querySelector("#task-list");
 const taskCount = document.querySelector("#task-count");
 const notificationButton = document.querySelector("#enable-notifications");
 const notificationStatus = document.querySelector("#notification-status");
+const deviceMetrics = document.querySelector("#device-metrics");
+const deviceReport = document.querySelector("#device-report");
+const deviceScanButton = document.querySelector("#scan-device");
+const deviceScanStatus = document.querySelector("#device-scan-status");
+
+async function collectDeviceReport() {
+  const report = { capturedAt:new Date().toLocaleString(), browser:navigator.userAgent||"Not exposed", platform:navigator.userAgentData?.platform||navigator.platform||"Not exposed", language:navigator.language||"Not exposed", online:navigator.onLine, screen:screen.width+" × "+screen.height+" pixels", viewport:innerWidth+" × "+innerHeight+" pixels", pixelRatio:window.devicePixelRatio||"Not exposed", cores:navigator.hardwareConcurrency||null, memoryGB:navigator.deviceMemory||null, connection:navigator.connection||navigator.mozConnection||navigator.webkitConnection||null, storage:null, battery:null };
+  try { if(navigator.storage?.estimate){const e=await navigator.storage.estimate();report.storage={usage:Number.isFinite(e.usage)?e.usage:null,quota:Number.isFinite(e.quota)?e.quota:null};} } catch {}
+  try { if(navigator.getBattery){const b=await navigator.getBattery();report.battery={level:Math.round(b.level*100),charging:b.charging};} } catch {}
+  if(report.connection){report.connection={type:report.connection.type||null,effectiveType:report.connection.effectiveType||null,downlink:Number.isFinite(report.connection.downlink)?report.connection.downlink:null,rtt:Number.isFinite(report.connection.rtt)?report.connection.rtt:null,saveData:Boolean(report.connection.saveData)};}
+  return report;
+}
+function formatBytes(bytes){if(!Number.isFinite(bytes))return "Unavailable";const units=["B","KB","MB","GB","TB"];let v=bytes,i=0;while(v>=1024&&i<units.length-1){v/=1024;i++;}return v.toFixed(i>1?2:0)+" "+units[i];}
+function renderDeviceReport(r){
+  const network=r.connection?[r.connection.effectiveType||r.connection.type,r.connection.downlink?r.connection.downlink+" Mbps estimate":null,r.connection.rtt?r.connection.rtt+" ms RTT estimate":null].filter(Boolean).join(" · ")||"Connected; details unavailable":r.online?"Online · details unavailable":"Offline";
+  const metrics=[["DEVICE STATUS",r.online?"ONLINE":"OFFLINE"],["NETWORK",r.online?(r.connection?.effectiveType||"CONNECTED"):"OFFLINE"],["BROWSER STORAGE",r.storage?.quota?formatBytes(r.storage.quota):"UNAVAILABLE"]];
+  deviceMetrics.replaceChildren();metrics.forEach(([k,v])=>{const d=document.createElement("div");d.className="device-metric";const s=document.createElement("small");s.textContent=k;const b=document.createElement("strong");b.textContent=v;d.append(s,b);deviceMetrics.append(d);});
+  const rows=[["Platform",r.platform],["Browser",r.browser],["Language",r.language],["Display",r.screen+" · "+r.pixelRatio+"× pixel ratio"],["Viewport",r.viewport],["Processor threads (reported)",r.cores?String(r.cores):"Restricted / unavailable"],["Memory hint",r.memoryGB?"Approximately "+r.memoryGB+" GB (coarse browser hint)":"Restricted / unavailable"],["Browser storage",r.storage?.quota?formatBytes(r.storage.usage)+" used / "+formatBytes(r.storage.quota)+" quota":"Estimate unavailable"],["Network",network],["Battery",r.battery?r.battery.level+"% · "+(r.battery.charging?"charging":"not charging"):"Not exposed by this browser"],["Scan time",r.capturedAt]];
+  deviceReport.replaceChildren();rows.forEach(([k,v])=>{const d=document.createElement("div");d.className="device-report-row";const s=document.createElement("span");s.textContent=k;const b=document.createElement("strong");b.textContent=v||"Unavailable";d.append(s,b);deviceReport.append(d);});
+  deviceReport.hidden=false;deviceScanStatus.textContent="SCAN COMPLETE · LOCAL DATA";
+  return rows.map(([k,v])=>k+": "+(v||"Unavailable")).join("\n");
+}
+
 
 let conversationHistory = [];
 let deferredInstallPrompt = null;
@@ -138,7 +161,7 @@ function loadSpeechVoices() {
   select.onchange = () => localStorage.setItem("deceesphere_voice_name", select.value);
 }
 
-async function sendMessage(message) {
+async function sendMessage(message, deviceContext = null) {
   const clean = message.trim();
   if (!clean || sendButton.disabled) return;
   if (clean.length > 1200) {
@@ -153,7 +176,7 @@ async function sendMessage(message) {
   // Keep every message within the 1,200-character limit enforced by the Worker.
   // Send complete user/assistant turns only. Some model templates reject
   // histories that begin with an assistant message after the 8-message trim.
-  const outgoingHistory = [...conversationHistory, { role: "user", content: clean }]
+  const messageForAI = deviceContext ? clean + "\\n\\nThe user explicitly requested a phone analysis. Analyse only these browser-exposed readings; explain limitations and do not infer unavailable hardware data:\\n" + deviceContext : clean;\n  const outgoingHistory = [...conversationHistory, { role: "user", content: messageForAI }]
     .slice(-8)
     .map(item => ({ role: item.role, content: item.content.slice(0, 1200) }));
   while (outgoingHistory.length && outgoingHistory[0].role !== "user") outgoingHistory.shift();
@@ -194,9 +217,16 @@ async function sendMessage(message) {
   }
 }
 
+deviceScanButton?.addEventListener("click",async()=>{deviceScanButton.disabled=true;deviceScanStatus.textContent="READING AVAILABLE DEVICE SIGNALS...";stateLabel.textContent="SCANNING DEVICE...";try{renderDeviceReport(await collectDeviceReport());stateLabel.textContent="AI READY";}catch{deviceScanStatus.textContent="SCAN UNAVAILABLE";stateLabel.textContent="AI READY";}finally{deviceScanButton.disabled=false;}});
 form.addEventListener("submit", event => {
   event.preventDefault();
-  sendMessage(input.value);
+  const value=input.value;
+  if (/\b(analy[sz]e|scan|review|check)\b.{0,35}\b(my )?(phone|device|mobile)\b|\b(phone|device)\b.{0,35}\b(analy[sz]e|scan|review|check)\b/i.test(value)) {
+    input.value="";stateLabel.textContent="SCANNING DEVICE...";
+    collectDeviceReport().then(report=>sendMessage(value,renderDeviceReport(report))).catch(()=>sendMessage(value+" (Device scan unavailable in this browser.)"));
+    return;
+  }
+  sendMessage(value);
 });
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
