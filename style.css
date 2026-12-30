@@ -122,3 +122,22 @@ footer b { color: #8abfe8; font-weight: 500; }
 .message-content { flex:1; }
 .message.user-message .message-content { text-align:right; }
 @media (max-width:420px) { .voice-controls { gap:6px; }.voice-setting { font-size:7px; }.voice-setting select { max-width:105px; }.messages { max-height:48vh; } }
+
+
+/* Personal task and reminder panel */
+.tasks-panel { margin-top:16px; padding:17px 15px; border:1px solid var(--line); border-radius:18px; background:var(--panel); }
+.task-form { display:grid; grid-template-columns:1fr; gap:8px; }
+.task-form input { min-width:0; width:100%; padding:11px; border:1px solid rgba(117,169,214,.2); border-radius:9px; color:var(--text); background:rgba(3,9,17,.55); font:10px "Manrope",sans-serif; }
+.task-form input::placeholder { color:#62758a; }
+.task-form button { border:1px solid rgba(63,174,255,.35); border-radius:9px; padding:10px; color:#dff6ff; background:rgba(22,140,255,.2); font:9px "DM Mono",monospace; cursor:pointer; }
+.task-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.task-actions span { color:#71859b; font:8px "DM Mono",monospace; }
+.task-list { display:grid; gap:7px; margin-top:12px; }
+.task-item { display:flex; align-items:center; gap:9px; padding:10px; border:1px solid rgba(117,169,214,.12); border-radius:10px; background:rgba(3,9,17,.3); }
+.task-item .task-copy { flex:1; min-width:0; }
+.task-item strong { display:block; color:#dceeff; font-size:10px; overflow-wrap:anywhere; }
+.task-item small { display:block; margin-top:4px; color:#71859b; font:8px "DM Mono",monospace; }
+.task-item.completed strong { color:#71859b; text-decoration:line-through; }
+.task-item button { border:1px solid rgba(117,169,214,.18); border-radius:7px; padding:6px 8px; color:#a9bdd1; background:rgba(3,9,17,.5); font:8px "DM Mono",monospace; }
+.task-item button.delete-task { color:#ffb7b7; border-color:rgba(255,120,120,.25); }
+@media (min-width:520px) { .task-form { grid-template-columns:1fr 190px auto; align-items:center; } }
