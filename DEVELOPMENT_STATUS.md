@@ -26,7 +26,8 @@ Updated: 2026-12-30
 - Failed AI requests no longer poison the next conversation turn; a retry action is offered directly in the chat
 - Clear conversation control
 - Cloudflare KV Memory Bank (30 memories per browser identity)
-- Local task list with completion and deletion
+- Local task list with completion and deletion controls
+- Natural-language task and reminder commands through chat/voice, with local task storage and explicit reminder-time parsing
 - Browser notification reminders while the page is active
 - PWA manifest, icon, install prompt handling and offline app-shell cache
 - GitHub Actions JavaScript syntax checks
