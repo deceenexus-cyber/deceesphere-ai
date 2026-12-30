@@ -140,7 +140,7 @@ function loadSpeechVoices() {
     .filter(voice => /^en(-|_)/i.test(voice.lang))
     .forEach(voice => select.append(new Option(voice.name + " (" + voice.lang + ")", voice.name)));
   if ([...select.options].some(option => option.value === previous)) select.value = previous;
-  select.addEventListener("change", () => localStorage.setItem("deceesphere_voice_name", select.value));
+  select.onchange = () => localStorage.setItem("deceesphere_voice_name", select.value);
 }
 
 async function requestMemory(path = "", options = {}) {
