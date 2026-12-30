@@ -268,6 +268,8 @@ async function sendMessage(message) {
     const message = error.name === "AbortError"
       ? "That request took too long. Please try again."
       : error.message;
+    conversationHistory = outgoingHistory.slice(-40);
+    try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(conversationHistory)); } catch {}
     addMessage(`I couldn't reach my AI brain: ${message}`, "assistant");
     stateLabel.textContent = "CONNECTION ISSUE";
   } finally {
