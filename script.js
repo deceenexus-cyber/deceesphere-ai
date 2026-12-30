@@ -13,6 +13,7 @@ const memoryInput = document.querySelector("#memory-input");
 const memoryList = document.querySelector("#memory-list");
 const memoryCount = document.querySelector("#memory-count");
 const stopSpeakingButton = document.querySelector("#stop-speaking");
+const voiceToggleButton = document.querySelector("#toggle-voice");
 const clearChatButton = document.querySelector("#clear-chat");
 const installButton = document.querySelector("#install-app");
 const taskForm = document.querySelector("#task-form");
@@ -26,6 +27,8 @@ const notificationStatus = document.querySelector("#notification-status");
 let conversationHistory = [];
 let savedMemories = [];
 let deferredInstallPrompt = null;
+const VOICE_ENABLED_KEY = "deceesphere_voice_enabled";
+let voiceEnabled = localStorage.getItem(VOICE_ENABLED_KEY) !== "false";
 let deviceId = localStorage.getItem("deceesphere_device_id");
 if (!deviceId) {
   deviceId = crypto.randomUUID();
@@ -109,7 +112,7 @@ function addMessage(text, sender) {
 }
 
 function speak(text) {
-  if (!("speechSynthesis" in window)) return;
+  if (!voiceEnabled || !("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
   const spokenText = text
     .replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g, " Code block omitted. ")
@@ -131,12 +134,13 @@ function speak(text) {
 function loadSpeechVoices() {
   const select = document.querySelector("#voice-select");
   if (!select || !("speechSynthesis" in window)) return;
-  const previous = select.value;
+  const previous = localStorage.getItem("deceesphere_voice_name") || select.value;
   select.replaceChildren(new Option("SYSTEM DEFAULT", ""));
   window.speechSynthesis.getVoices()
     .filter(voice => /^en(-|_)/i.test(voice.lang))
     .forEach(voice => select.append(new Option(voice.name + " (" + voice.lang + ")", voice.name)));
   if ([...select.options].some(option => option.value === previous)) select.value = previous;
+  select.addEventListener("change", () => localStorage.setItem("deceesphere_voice_name", select.value));
 }
 
 async function requestMemory(path = "", options = {}) {
@@ -399,6 +403,18 @@ installButton?.addEventListener("click", async () => {
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
 }
+if (voiceToggleButton) {
+  voiceToggleButton.textContent = "VOICE: " + (voiceEnabled ? "ON" : "OFF");
+  voiceToggleButton.addEventListener("click", () => {
+    voiceEnabled = !voiceEnabled;
+    localStorage.setItem(VOICE_ENABLED_KEY, String(voiceEnabled));
+    voiceToggleButton.textContent = "VOICE: " + (voiceEnabled ? "ON" : "OFF");
+    if (!voiceEnabled) window.speechSynthesis?.cancel();
+  });
+}
+const savedRate = localStorage.getItem("deceesphere_voice_rate");
+if (savedRate && document.querySelector("#voice-rate")) document.querySelector("#voice-rate").value = savedRate;
+document.querySelector("#voice-rate")?.addEventListener("change", event => localStorage.setItem("deceesphere_voice_rate", event.target.value));
 loadSpeechVoices();
 if ("speechSynthesis" in window) window.speechSynthesis.addEventListener?.("voiceschanged", loadSpeechVoices);
 loadMemories();
