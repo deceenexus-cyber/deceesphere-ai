@@ -7,6 +7,12 @@ const messages = document.querySelector("#messages");
 const micButton = document.querySelector("#mic-button");
 const micLabel = document.querySelector("#mic-label");
 const stateLabel = document.querySelector("#assistant-state");
+const stateObserver = new MutationObserver(() => {
+  const state = (stateLabel?.textContent || "").toLowerCase();
+  document.body.classList.toggle("ai-thinking", state.includes("thinking") || state.includes("scanning"));
+  document.body.classList.toggle("ai-speaking", state.includes("speaking"));
+});
+if (stateLabel) stateObserver.observe(stateLabel, { childList:true, characterData:true, subtree:true });
 const sendButton = form.querySelector(".send-button");
 const stopSpeakingButton = document.querySelector("#stop-speaking");
 const voiceToggleButton = document.querySelector("#toggle-voice");
@@ -164,6 +170,12 @@ function loadSpeechVoices() {
 async function sendMessage(message, deviceContext = null) {
   const clean = message.trim();
   if (!clean || sendButton.disabled) return;
+  if (!deviceContext && /\\b(analy[sz]e|scan|review|check)\\b.{0,35}\\b(my )?(phone|device|mobile)\\b|\\b(phone|device)\\b.{0,35}\\b(analy[sz]e|scan|review|check)\\b/i.test(clean)) {
+    stateLabel.textContent = "SCANNING DEVICE...";
+    try { const report = await collectDeviceReport(); await sendMessage(clean, renderDeviceReport(report)); }
+    catch { await sendMessage(clean + " (Device scan unavailable in this browser.)", "scan-unavailable"); }
+    return;
+  }
   if (clean.length > 1200) {
     addMessage("Please keep each message under 1,200 characters so I can process it correctly.", "assistant");
     return;
