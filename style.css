@@ -107,3 +107,18 @@ footer b { color: #8abfe8; font-weight: 500; }
 .message-text del { color: #91a2b6; }
 
 .message-text a { color: #75caff; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+
+/* Voice and conversation controls */
+.voice-controls,.chat-actions { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.voice-setting { display:flex; align-items:center; gap:6px; color:#8da1b8; font:8px "DM Mono",monospace; letter-spacing:.08em; }
+.voice-setting select { max-width:125px; border:1px solid rgba(117,169,214,.2); border-radius:8px; padding:7px 8px; color:#dff6ff; background:#0b1726; font:8px "DM Mono",monospace; }
+.utility-button { border:1px solid rgba(117,169,214,.2); border-radius:8px; padding:8px 10px; color:#a9bdd1; background:rgba(3,9,17,.45); font:8px "DM Mono",monospace; letter-spacing:.06em; cursor:pointer; }
+.utility-button:hover { border-color:rgba(63,174,255,.55); color:#e6f7ff; }
+.utility-button:disabled { opacity:.45; cursor:not-allowed; }
+.chat-actions { justify-content:space-between; }
+.messages { max-height:min(52vh,520px); }
+.message-text { font-size:12px; }
+.message-text p { white-space:normal; }
+.message-content { flex:1; }
+.message.user-message .message-content { text-align:right; }
+@media (max-width:420px) { .voice-controls { gap:6px; }.voice-setting { font-size:7px; }.voice-setting select { max-width:105px; }.messages { max-height:48vh; } }
