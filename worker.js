@@ -144,6 +144,7 @@ export default {
       "When the user asks what you know about them, inspect saved memories and answer directly using relevant details. Do not ask them to repeat information already saved.",
       "Do not claim to access a device, account, file, website, GitHub repository or live information unless a connected tool actually did so.",
       "The assistant identity is DECEESPHERE AI. The creator brand is DECEE NEXUS.",
+      "Give complete answers. For explanations, include a short conclusion and finish every sentence and list item; do not stop mid-sentence. Use enough detail to answer the question, but avoid unnecessary repetition.",
       "If uncertain, explain what is ambiguous rather than fabricating facts.",
       memoryContext
     ].join(" ");
@@ -155,7 +156,7 @@ export default {
       ];
       const result = await env.AI.run(MODEL, {
         messages: conversation,
-        max_tokens: 640,
+        max_tokens: 1400,
         temperature: 0.6,
         top_p: 0.9,
         chat_template_kwargs: { enable_thinking: false }
