@@ -279,7 +279,7 @@ body.hud-mode{min-height:100svh;background:radial-gradient(ellipse at 50% 38%,#0
 .wave-bars{justify-content:flex-end}.wave-bars i{width:2px;height:5px;background:#55d9ff;opacity:.7;animation:wave 1s ease-in-out infinite}.wave-bars i:nth-child(2n){animation-delay:.2s}.wave-bars i:nth-child(3n){animation-delay:.45s}
 .hud-bottom-readout{position:absolute;bottom:13px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:10px;font:7px "DM Mono",monospace;letter-spacing:.17em;color:#608ba4}
 .hud-bottom-readout i{width:4px;height:4px;border-radius:50%;background:#60e5c1;box-shadow:0 0 8px #60e5c1}
-.quick-telemetry{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0 5px;border:1px solid rgba(68,174,220,.17);background:rgba(4,18,31,.5)}
+.quick-telemetry{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 5px;border:1px solid rgba(68,174,220,.17);background:rgba(4,18,31,.5)}
 .telemetry-cell{padding:11px 9px;display:grid;gap:6px;min-width:0}.telemetry-cell+.telemetry-cell{border-left:1px solid rgba(68,174,220,.14)}
 .telemetry-cell small{font:7px "DM Mono",monospace;letter-spacing:.12em;color:#648ca3}
 .telemetry-cell strong{font:8px "DM Mono",monospace;letter-spacing:.04em;color:#a9d7e9;white-space:nowrap}
