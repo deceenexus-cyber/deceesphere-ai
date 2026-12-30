@@ -1,6 +1,11 @@
 package com.deceenexus.deceesphereai
 
 import android.app.Activity
+import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.os.Build
+import android.speech.tts.TextToSpeech
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -13,6 +18,8 @@ import android.app.ActivityManager
 import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,6 +46,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.text.DecimalFormat
 import java.util.UUID
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 private const val CHAT_ENDPOINT = "https://deceesphere-ai-api.deceenexus.workers.dev/chat"
@@ -62,6 +70,11 @@ data class PhoneReport(
 data class ChatMessage(val role: String, val content: String)
 
 class MainActivity : ComponentActivity() {
+    override fun onStop() {
+        sendBroadcast(Intent(WakeWordService.ACTION_APP_PAUSED).setPackage(packageName))
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(3, 9, 20)
@@ -175,6 +188,66 @@ private fun DeceesphereScreen(activity: Activity) {
     var busy by remember { mutableStateOf(false) }
     val chat = remember { mutableStateListOf(ChatMessage("assistant", "I'm DECEESPHERE AI, powered by DECEE NEXUS. Ask me anything. I can also analyse the phone readings shown in this app.")) }
     val scope = rememberCoroutineScope()
+    var voiceStatus by remember { mutableStateOf("Wake listening is off") }
+    var voiceMode by remember { mutableStateOf("OFF") }
+    var pendingWakeAction by remember { mutableStateOf(WakeWordService.ACTION_START_APP) }
+    val tts = remember { TextToSpeech(activity, null) }
+    DisposableEffect(tts) {
+        tts.language = Locale.US
+        onDispose { tts.stop(); tts.shutdown() }
+    }
+
+    val handleVoiceCommand: (String) -> Unit = { command ->
+        chat.add(ChatMessage("user", command))
+        busy = true
+        scope.launch {
+            try {
+                val answer = askDeceesphere(activity, chat.dropLast(1), command, report)
+                chat.add(ChatMessage("assistant", answer))
+                if (tts.isSpeaking) tts.stop()
+                tts.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "deceesphere-ai-reply")
+            } catch (error: Exception) {
+                chat.add(ChatMessage("assistant", "I couldn't reach the AI service: ${error.message ?: "Please try again."}"))
+            } finally { busy = false }
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        if (grants[Manifest.permission.RECORD_AUDIO] == true) {
+            val serviceIntent = Intent(activity, WakeWordService::class.java).setAction(pendingWakeAction)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) activity.startForegroundService(serviceIntent)
+            else activity.startService(serviceIntent)
+        } else {
+            voiceStatus = "Microphone permission was not granted"
+        }
+    }
+
+    DisposableEffect(activity) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context?, intent: Intent?) {
+                when (intent?.action) {
+                    WakeWordService.ACTION_STATUS -> {
+                        voiceStatus = intent.getStringExtra("status") ?: voiceStatus
+                        voiceMode = intent.getStringExtra(WakeWordService.EXTRA_MODE) ?: voiceMode
+                    }
+                    WakeWordService.ACTION_COMMAND -> {
+                        val command = intent.getStringExtra(WakeWordService.EXTRA_COMMAND).orEmpty()
+                        if (command.isNotBlank()) handleVoiceCommand(command)
+                    }
+                }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(WakeWordService.ACTION_STATUS)
+            addAction(WakeWordService.ACTION_COMMAND)
+        }
+        if (Build.VERSION.SDK_INT >= 33) activity.registerReceiver(receiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+        else activity.registerReceiver(receiver, filter)
+        onDispose { try { activity.unregisterReceiver(receiver) } catch (_: Exception) {} }
+    }
+
     val listState = rememberLazyListState()
     LaunchedEffect(chat.size, busy) { if (chat.isNotEmpty()) listState.animateScrollToItem(chat.size - 1) }
 
@@ -193,6 +266,53 @@ private fun DeceesphereScreen(activity: Activity) {
                         Text("PERSONAL AI // CONNECTED", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
                     }
                     Box(Modifier.size(42.dp).background(PanelLight, CircleShape), contentAlignment = Alignment.Center) { Text("DN", color = Cyan, fontWeight = FontWeight.Bold) }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Text("VOICE ACTIVATION", color = Cyan, fontSize = 11.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                            Text(voiceMode, color = if (voiceMode == "OFF") Muted else Green, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text("Say “Hey Decee AI” to wake your assistant. Choose how wake listening should run.", color = Muted, fontSize = 12.sp, lineHeight = 17.sp)
+                        Text(voiceStatus, color = if (voiceMode == "OFF") Amber else Green, fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                onClick = {
+                                    pendingWakeAction = WakeWordService.ACTION_START_APP
+                                    val permissions = if (Build.VERSION.SDK_INT >= 33)
+                                        arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+                                    else arrayOf(Manifest.permission.RECORD_AUDIO)
+                                    permissionLauncher.launch(permissions)
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = Blue, contentColor = Color.White),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)
+                            ) { Text("APP OPEN", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                            Button(
+                                onClick = {
+                                    pendingWakeAction = WakeWordService.ACTION_START_BACKGROUND
+                                    val permissions = if (Build.VERSION.SDK_INT >= 33)
+                                        arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+                                    else arrayOf(Manifest.permission.RECORD_AUDIO)
+                                    permissionLauncher.launch(permissions)
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Navy),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)
+                            ) { Text("BACKGROUND", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                        }
+                        OutlinedButton(
+                            onClick = { activity.startService(Intent(activity, WakeWordService::class.java).setAction(WakeWordService.ACTION_STOP)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Red.copy(alpha = .55f))
+                        ) { Text("STOP VOICE LISTENING", color = Red, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                        Text("Background mode keeps a microphone foreground service active and shows a notification. Android/TECNO may still suspend it; the manual chat remains available.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                    }
                 }
             }
             item {
