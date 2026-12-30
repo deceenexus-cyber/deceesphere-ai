@@ -7,7 +7,7 @@ const source = fs.readFileSync("script.js", "utf8");
 const start = source.indexOf("function normalizeTasks(items) {");
 const end = source.indexOf("\n}\n", start) + 2;
 assert.ok(start >= 0 && end > start, "normalizeTasks must exist in script.js");
-const normalizeTasks = vm.runInNewContext("(" + source.slice(start, end) + ")");
+const normalizeTasks = vm.runInNewContext("(function () { const MAX_LOCAL_TASKS = 100; return " + source.slice(start, end) + "; })()");
 
 test("rejects malformed task records", () => {
   assert.equal(JSON.stringify(normalizeTasks([null, {}, { id: "x", title: " " }, { id: "y", title: "Valid", completed: "no" }])), "[]");
