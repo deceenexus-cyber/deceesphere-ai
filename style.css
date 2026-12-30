@@ -328,3 +328,5 @@ body.ai-speaking .orb{animation:core-speaking .8s ease-in-out infinite}
 .hud-intro .hero-note strong{display:inline-block;color:#d9f7ff;font:500 17px "DM Mono",monospace;letter-spacing:.08em;text-shadow:0 0 14px rgba(76,209,255,.28);margin-bottom:5px}
 .hud-intro .hero-note span{font:7px "DM Mono",monospace;letter-spacing:.12em;color:#6c9ab2}
 .system-status.offline{color:#ff9b9b}.system-status.offline i{background:#ff6b6b;box-shadow:0 0 8px #ff6b6b}
+
+.telemetry-cell #backend-status[data-state="offline"]{color:#ff9292}.telemetry-cell #backend-status[data-state="partial"]{color:#f4c879}.telemetry-cell #backend-status[data-state="online"]{color:#77e8c4}
