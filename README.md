@@ -18,6 +18,8 @@ A mobile-first Progressive Web App (PWA) designed to work in modern browsers and
 - Stop-speaking control
 - Optional spoken command prefix: "Hey DECEESPHERE" while voice input is active
 - Conversation history saved locally in the current browser (up to 40 messages)
+- Up to ten recent messages are used as conversational context
+- Retry action for failed AI requests without inserting an unanswered turn into chat history
 - Clear-conversation control
 - Quiet, explicit conversational memory controls backed by Cloudflare Workers KV (up to 30 entries per browser identity; no Memory Bank screen)
 - Local task list with completion and deletion controls
