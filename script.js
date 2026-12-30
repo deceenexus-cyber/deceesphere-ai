@@ -342,7 +342,7 @@ async function sendMessage(message, deviceContext = null) {
   // Keep ten recent messages (five complete turns) within the Worker request limit.
   // The current user message is always retained and the history starts on a user turn.
   const messageForAI = deviceContext
-    ? clean.slice(0, 300) + "\n\nThe user explicitly requested a phone analysis. Analyse only these browser-exposed readings; explain limitations and do not infer unavailable hardware data:\n" + deviceContext.slice(0, 650)
+    ? clean.slice(0, 180) + "\n\nThe user explicitly requested a phone analysis. Analyse only these browser-exposed readings; explain limitations and do not infer unavailable hardware data:\n" + deviceContext.slice(0, 650)
     : clean;
   const outgoingHistory = [...conversationHistory, { role: "user", content: messageForAI }]
     .slice(-MAX_CONTEXT_MESSAGES)
