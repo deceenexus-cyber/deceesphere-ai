@@ -35,6 +35,30 @@ const hudDate = document.querySelector("#hud-date");
 const networkStatus = document.querySelector("#network-status");
 const voiceStatus = document.querySelector("#voice-status");
 const systemStatus = document.querySelector("#system-status");
+const backendStatus = document.querySelector("#backend-status");
+async function updateBackendStatus() {
+  if (!backendStatus) return;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  backendStatus.textContent = "CHECKING...";
+  try {
+    const response = await fetch(API_BASE + "/health", { cache: "no-store", signal: controller.signal });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok || !data.aiConfigured) {
+      backendStatus.textContent = "API DEGRADED";
+      backendStatus.dataset.state = "offline";
+    } else {
+      backendStatus.textContent = data.memoryConfigured ? "API ONLINE" : "AI ONLINE · MEMORY OFF";
+      backendStatus.dataset.state = data.memoryConfigured ? "online" : "partial";
+    }
+  } catch {
+    backendStatus.textContent = "API UNREACHABLE";
+    backendStatus.dataset.state = "offline";
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function updateHudTelemetry() {
   const now = new Date();
   if (hudClock) hudClock.textContent = now.toLocaleTimeString([], { hour12:false });
@@ -50,7 +74,9 @@ function updateHudTelemetry() {
   if (voiceStatus) voiceStatus.textContent = voiceAvailable ? "VOICE READY" : "VOICE UNAVAILABLE";
 }
 updateHudTelemetry();
+updateBackendStatus();
 setInterval(updateHudTelemetry, 1000);
+setInterval(updateBackendStatus, 30000);
 window.addEventListener("online", updateHudTelemetry);
 window.addEventListener("offline", updateHudTelemetry);
 
