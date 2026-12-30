@@ -4,6 +4,12 @@ Updated: 2026-12-30
 
 ## Implemented in the current web/PWA build
 
+- Immersive JARVIS-inspired HUD interface with animated holographic core and orbital rings
+- Responsive command console with hidden/collapsible diagnostics and task panels
+- Live local clock, browser online/offline state and speech-recognition capability indicator
+- Holographic core activity states for listening, thinking/scanning and speaking
+- On-demand browser-exposed phone diagnostics, shared with AI only when explicitly requested
+
 - Cloudflare Workers AI chat backend
 - General-purpose assistant prompt with supplementary personal memory
 - Response generation limit increased to 1,400 tokens
