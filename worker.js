@@ -47,6 +47,46 @@ function withinRequestLimit(ip) {
   return true;
 }
 
+async function searchFreeKnowledge(query) {
+  const endpoint = new URL("https://en.wikipedia.org/w/api.php");
+  endpoint.searchParams.set("action", "query");
+  endpoint.searchParams.set("generator", "search");
+  endpoint.searchParams.set("gsrsearch", query.slice(0, 300));
+  endpoint.searchParams.set("gsrlimit", "5");
+  endpoint.searchParams.set("prop", "extracts|info");
+  endpoint.searchParams.set("exintro", "1");
+  endpoint.searchParams.set("explaintext", "1");
+  endpoint.searchParams.set("inprop", "url");
+  endpoint.searchParams.set("format", "json");
+  endpoint.searchParams.set("origin", "*");
+
+  const response = await fetch(endpoint, {
+    headers: {
+      "Accept": "application/json",
+      "User-Agent": "DECEESPHERE-AI/1.0 (personal learning assistant)"
+    },
+    signal: AbortSignal.timeout(7000)
+  });
+  if (!response.ok) throw new Error("Knowledge search returned HTTP " + response.status);
+  const data = await response.json();
+  const pages = Object.values(data?.query?.pages || {}).slice(0, 5);
+  return pages.map(page => ({
+    title: page.title || "Untitled",
+    url: page.fullurl || ("https://en.wikipedia.org/?curid=" + page.pageid),
+    description: page.extract || ""
+  })).filter(page => page.description);
+}
+
+function getKnowledgeQuery(message) {
+  const text = message.trim();
+  const explicit = /^(please\\s+)?(search|google|browse|look up|find online|check online|research online)\\b/i.test(text);
+  const current = /\\b(latest|current|currently|today|tonight|yesterday|recent|this week|this month|2026|2027|now)\\b/i.test(text);
+  if (!explicit && !current) return null;
+  return text
+    .replace(/^(please\\s+)?(search( the web)?( for)?|google|browse( for)?|look up|find online|check online|research online)\\s*/i, "")
+    .trim() || text;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -148,70 +188,35 @@ export default {
     ].join(" ");
 
     try {
-      const conversation = [{ role: "system", content: systemPrompt }, ...messages];
-      const tools = [{
-        type: "function",
-        function: {
-          name: "web_search",
-          description: "Search the public internet for current information or when the user explicitly asks to browse/search online. Return source titles, URLs and descriptions.",
-          parameters: {
-            type: "object",
-            properties: { query: { type: "string", description: "A concise search query, maximum 1024 characters." } },
-            required: ["query"]
-          }
+      const lastUserMessage = messages[messages.length - 1].content;
+      const knowledgeQuery = getKnowledgeQuery(lastUserMessage);
+      let sources = [];
+      let knowledgeContext = "";
+      if (knowledgeQuery) {
+        try {
+          const pages = await searchFreeKnowledge(knowledgeQuery);
+          sources = pages.map(page => ({ title: page.title, url: page.url }));
+          knowledgeContext = pages.length
+            ? "Free reference lookup results from Wikipedia (not a full web search; may not include breaking news):\\n" +
+              pages.map((page, index) => (index + 1) + ". " + page.title + "\\n" + page.description.slice(0, 1800) + "\\nSource: " + page.url).join("\\n\\n")
+            : "The free reference lookup returned no matching Wikipedia articles. Do not claim a full web search was completed. Answer from general knowledge only if appropriate and state that no live web search was available.";
+        } catch (searchError) {
+          console.error("Free knowledge lookup failed:", searchError?.message || "Unknown error");
+          knowledgeContext = "The free reference lookup failed. Do not claim a live web search was completed. Answer from general knowledge only if appropriate and be transparent about current facts.";
         }
-      }];
+      }
 
-      let result = await env.AI.run(MODEL, {
+      const conversation = [
+        { role: "system", content: systemPrompt + (knowledgeContext ? "\\n\\n" + knowledgeContext : "") },
+        ...messages
+      ];
+      const result = await env.AI.run(MODEL, {
         messages: conversation,
-        tools,
-        max_tokens: 640,
+        max_tokens: knowledgeQuery ? 900 : 640,
         temperature: 0.6,
         top_p: 0.9,
         chat_template_kwargs: { enable_thinking: false }
-      }, { gateway: { id: "default" } });
-
-      let sources = [];
-      const toolCall = result?.tool_calls?.find(call => call?.name === "web_search" || call?.function?.name === "web_search");
-      if (toolCall) {
-        let args = toolCall.arguments ?? toolCall.function?.arguments ?? {};
-        if (typeof args === "string") {
-          try { args = JSON.parse(args); } catch { args = {}; }
-        }
-        const query = typeof args.query === "string" ? args.query.trim().slice(0, 1024) : "";
-        let searchPayload;
-        if (!query) {
-          searchPayload = { error: "The search tool did not provide a valid query.", items: [] };
-        } else {
-          try {
-            const searchResponse = await env.AI.websearch({
-              gatewayId: "default",
-              query,
-              provider: "exa",
-              limit: 5
-            });
-            if (!searchResponse.ok) throw new Error("Web search returned HTTP " + searchResponse.status);
-            searchPayload = await searchResponse.json();
-            sources = Array.isArray(searchPayload.items) ? searchPayload.items
-              .filter(item => item && typeof item.url === "string" && typeof item.title === "string")
-              .slice(0, 5)
-              .map(item => ({ title: item.title, url: item.url, description: item.description || "" })) : [];
-          } catch (searchError) {
-            console.error("Web search failed:", searchError?.message || "Unknown error");
-            searchPayload = { error: "Live web search is currently unavailable. Do not claim that a live search was completed.", items: [] };
-          }
-        }
-
-        const toolName = toolCall.name || toolCall.function?.name || "web_search";
-        const toolMessage = { role: "tool", name: toolName, content: JSON.stringify(searchPayload) };
-        result = await env.AI.run(MODEL, {
-          messages: [...conversation, toolMessage],
-          max_tokens: 900,
-          temperature: 0.5,
-          top_p: 0.9,
-          chat_template_kwargs: { enable_thinking: false }
-        });
-      }
+      });
 
       const reply = (result?.choices?.[0]?.message?.content ?? result?.response ?? result?.output_text ?? "").trim();
       if (!reply) {
