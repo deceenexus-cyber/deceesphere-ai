@@ -23,6 +23,7 @@ A mobile-first Progressive Web App (PWA) designed to work in modern browsers and
 - Clear-conversation control
 - Quiet, explicit conversational memory controls backed by Cloudflare Workers KV (up to 30 entries per browser identity; no Memory Bank screen)
 - Local task list with completion and deletion controls
+- Natural-language task commands in chat and voice: add tasks, set simple today/tomorrow reminder times, list active tasks, complete tasks and delete tasks
 - Browser notifications for due reminders while the app is open
 - Installable PWA manifest and offline-cached app shell
 - No AI provider API key in frontend code
