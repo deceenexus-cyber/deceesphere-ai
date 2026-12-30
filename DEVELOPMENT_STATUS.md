@@ -22,6 +22,8 @@ Updated: 2026-12-30
 - Voice output on/off and stop-speaking controls
 - "Hey DECEESPHERE" prefix parsing during an active microphone session
 - Browser-local conversation persistence (up to 40 messages)
+- Recent-turn context window expanded to ten messages, with role/order normalization when restoring saved chats
+- Failed AI requests no longer poison the next conversation turn; a retry action is offered directly in the chat
 - Clear conversation control
 - Cloudflare KV Memory Bank (30 memories per browser identity)
 - Local task list with completion and deletion
