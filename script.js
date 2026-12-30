@@ -15,6 +15,13 @@ const memoryCount = document.querySelector("#memory-count");
 const stopSpeakingButton = document.querySelector("#stop-speaking");
 const clearChatButton = document.querySelector("#clear-chat");
 const installButton = document.querySelector("#install-app");
+const taskForm = document.querySelector("#task-form");
+const taskTitle = document.querySelector("#task-title");
+const taskDue = document.querySelector("#task-due");
+const taskList = document.querySelector("#task-list");
+const taskCount = document.querySelector("#task-count");
+const notificationButton = document.querySelector("#enable-notifications");
+const notificationStatus = document.querySelector("#notification-status");
 
 let conversationHistory = [];
 let savedMemories = [];
@@ -25,6 +32,8 @@ if (!deviceId) {
   localStorage.setItem("deceesphere_device_id", deviceId);
 }
 const CHAT_STORAGE_KEY = "deceesphere_chat_" + deviceId;
+const TASK_STORAGE_KEY = "deceesphere_tasks_" + deviceId;
+let tasks = [];
 
 
 function escapeHtml(value) {
@@ -323,6 +332,54 @@ const restoreChat = () => {
   } catch { conversationHistory = []; }
 };
 restoreChat();
+function saveTasks() {
+  try { localStorage.setItem(TASK_STORAGE_KEY, JSON.stringify(tasks)); } catch {}
+}
+function renderTasks() {
+  if (!taskList) return;
+  taskCount.textContent = tasks.filter(task => !task.completed).length + " ACTIVE";
+  taskList.replaceChildren();
+  if (!tasks.length) { const empty = document.createElement("p"); empty.className = "memory-empty"; empty.textContent = "No tasks yet."; taskList.append(empty); return; }
+  tasks.forEach(task => {
+    const row = document.createElement("div"); row.className = "task-item" + (task.completed ? " completed" : "");
+    const copy = document.createElement("div"); copy.className = "task-copy";
+    const title = document.createElement("strong"); title.textContent = task.title;
+    const due = document.createElement("small"); due.textContent = task.dueAt ? new Date(task.dueAt).toLocaleString() : "NO REMINDER TIME";
+    copy.append(title, due);
+    const done = document.createElement("button"); done.type = "button"; done.textContent = task.completed ? "UNDO" : "DONE"; done.setAttribute("aria-label", task.completed ? "Reopen task" : "Complete task");
+    done.addEventListener("click", () => { task.completed = !task.completed; saveTasks(); renderTasks(); });
+    const remove = document.createElement("button"); remove.type = "button"; remove.className = "delete-task"; remove.textContent = "DELETE";
+    remove.addEventListener("click", () => { tasks = tasks.filter(item => item.id !== task.id); saveTasks(); renderTasks(); });
+    row.append(copy, done, remove); taskList.append(row);
+  });
+}
+function checkDueTasks() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const now = Date.now();
+  tasks.forEach(task => {
+    if (!task.completed && task.dueAt && !task.notified && Date.parse(task.dueAt) <= now) {
+      try { new Notification("DECEESPHERE reminder", { body: task.title, icon: "./icon.svg", tag: task.id }); task.notified = true; saveTasks(); } catch {}
+    }
+  });
+}
+taskForm?.addEventListener("submit", event => {
+  event.preventDefault();
+  const title = taskTitle.value.trim();
+  if (!title) return;
+  tasks.unshift({ id: crypto.randomUUID(), title, dueAt: taskDue.value ? new Date(taskDue.value).toISOString() : null, completed: false, notified: false, createdAt: new Date().toISOString() });
+  saveTasks(); renderTasks(); taskForm.reset();
+});
+notificationButton?.addEventListener("click", async () => {
+  if (!("Notification" in window)) { notificationStatus.textContent = "NOT SUPPORTED IN THIS BROWSER"; return; }
+  const permission = await Notification.requestPermission();
+  notificationStatus.textContent = permission === "granted" ? "NOTIFICATIONS ENABLED" : "NOTIFICATIONS " + permission.toUpperCase();
+  if (permission === "granted") checkDueTasks();
+});
+try { tasks = JSON.parse(localStorage.getItem(TASK_STORAGE_KEY) || "[]"); if (!Array.isArray(tasks)) tasks = []; } catch { tasks = []; }
+renderTasks();
+if ("Notification" in window) notificationStatus.textContent = "NOTIFICATIONS " + Notification.permission.toUpperCase();
+checkDueTasks();
+setInterval(checkDueTasks, 15000);
 stopSpeakingButton?.addEventListener("click", () => { window.speechSynthesis?.cancel(); stateLabel.textContent = "AI READY"; });
 clearChatButton?.addEventListener("click", () => {
   conversationHistory = [];
