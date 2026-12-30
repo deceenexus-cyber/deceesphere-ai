@@ -29,6 +29,30 @@ const deviceMetrics = document.querySelector("#device-metrics");
 const deviceReport = document.querySelector("#device-report");
 const deviceScanButton = document.querySelector("#scan-device");
 const deviceScanStatus = document.querySelector("#device-scan-status");
+const hudClock = document.querySelector("#hud-clock");
+const hudDate = document.querySelector("#hud-date");
+const networkStatus = document.querySelector("#network-status");
+const voiceStatus = document.querySelector("#voice-status");
+const systemStatus = document.querySelector("#system-status");
+function updateHudTelemetry() {
+  const now = new Date();
+  if (hudClock) hudClock.textContent = now.toLocaleTimeString([], { hour12:false });
+  if (hudDate) hudDate.textContent = now.toLocaleDateString([], { weekday:"short", day:"2-digit", month:"short", year:"numeric" }).toUpperCase();
+  const online = navigator.onLine;
+  if (networkStatus) networkStatus.innerHTML = '<i></i> ' + (online ? "BROWSER ONLINE" : "OFFLINE");
+  if (systemStatus) {
+    systemStatus.classList.toggle("offline", !online);
+    const label = systemStatus.querySelector("span");
+    if (label) label.textContent = online ? "SYSTEM ONLINE" : "NETWORK OFFLINE";
+  }
+  const voiceAvailable = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+  if (voiceStatus) voiceStatus.textContent = voiceAvailable ? "VOICE READY" : "VOICE UNAVAILABLE";
+}
+updateHudTelemetry();
+setInterval(updateHudTelemetry, 1000);
+window.addEventListener("online", updateHudTelemetry);
+window.addEventListener("offline", updateHudTelemetry);
+
 
 async function collectDeviceReport() {
   const report = { capturedAt:new Date().toLocaleString(), browser:navigator.userAgent||"Not exposed", platform:navigator.userAgentData?.platform||navigator.platform||"Not exposed", language:navigator.language||"Not exposed", online:navigator.onLine, screen:screen.width+" × "+screen.height+" pixels", viewport:innerWidth+" × "+innerHeight+" pixels", pixelRatio:window.devicePixelRatio||"Not exposed", cores:navigator.hardwareConcurrency||null, memoryGB:navigator.deviceMemory||null, connection:navigator.connection||navigator.mozConnection||navigator.webkitConnection||null, storage:null, battery:null };
