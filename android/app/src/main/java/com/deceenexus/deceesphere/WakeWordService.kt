@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
@@ -40,9 +42,18 @@ class WakeWordService : Service() {
     private var recognitionRunning = false
     private var destroyed = false
 
+    private val appPausedReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == ACTION_APP_PAUSED && mode == MODE_APP) stopSelf()
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        val filter = IntentFilter(ACTION_APP_PAUSED)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(appPausedReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        else registerReceiver(appPausedReceiver, filter)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -204,6 +215,7 @@ class WakeWordService : Service() {
         recognitionRunning = false
         try { speechRecognizer?.cancel(); speechRecognizer?.destroy() } catch (_: Exception) {}
         speechRecognizer = null
+        try { unregisterReceiver(appPausedReceiver) } catch (_: Exception) {}
         (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIFICATION_ID)
         sendBroadcast(Intent(ACTION_STATUS).setPackage(packageName).putExtra("status", "Wake listening stopped").putExtra(EXTRA_MODE, "OFF"))
         super.onDestroy()
