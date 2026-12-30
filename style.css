@@ -106,4 +106,4 @@ footer b { color: #8abfe8; font-weight: 500; }
 .message-text pre code { padding: 0; background: transparent; }
 .message-text del { color: #91a2b6; }
 
-.message-text a, .message-sources a { color: #75caff; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.message-text a { color: #75caff; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
