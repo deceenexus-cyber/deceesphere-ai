@@ -5,15 +5,15 @@ plugins {
 }
 
 android {
-    namespace = "com.deceenexus.deceesphere"
+    namespace = "com.deceenexus.deceesphereai"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.deceenexus.deceesphere"
+        applicationId = "com.deceenexus.deceesphereai"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.1.1"
     }
 
     compileOptions {
