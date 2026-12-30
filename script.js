@@ -8,10 +8,6 @@ const micButton = document.querySelector("#mic-button");
 const micLabel = document.querySelector("#mic-label");
 const stateLabel = document.querySelector("#assistant-state");
 const sendButton = form.querySelector(".send-button");
-const memoryForm = document.querySelector("#memory-form");
-const memoryInput = document.querySelector("#memory-input");
-const memoryList = document.querySelector("#memory-list");
-const memoryCount = document.querySelector("#memory-count");
 const stopSpeakingButton = document.querySelector("#stop-speaking");
 const voiceToggleButton = document.querySelector("#toggle-voice");
 const clearChatButton = document.querySelector("#clear-chat");
@@ -25,7 +21,6 @@ const notificationButton = document.querySelector("#enable-notifications");
 const notificationStatus = document.querySelector("#notification-status");
 
 let conversationHistory = [];
-let savedMemories = [];
 let deferredInstallPrompt = null;
 const VOICE_ENABLED_KEY = "deceesphere_voice_enabled";
 let voiceEnabled = localStorage.getItem(VOICE_ENABLED_KEY) !== "false";
@@ -142,87 +137,6 @@ function loadSpeechVoices() {
   if ([...select.options].some(option => option.value === previous)) select.value = previous;
   select.onchange = () => localStorage.setItem("deceesphere_voice_name", select.value);
 }
-
-async function requestMemory(path = "", options = {}) {
-  const response = await fetch(`${API_BASE}/memory${path}`, {
-    ...options,
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) }
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Memory request failed.");
-  return data;
-}
-
-function renderMemories() {
-  memoryCount.textContent = `${savedMemories.length} / 30`;
-  memoryList.replaceChildren();
-  if (!savedMemories.length) {
-    const empty = document.createElement("p");
-    empty.className = "memory-empty";
-    empty.textContent = "No memories saved yet.";
-    memoryList.append(empty);
-    return;
-  }
-  savedMemories.forEach(memory => {
-    const row = document.createElement("div");
-    row.className = "memory-item";
-    const text = document.createElement("span");
-    text.textContent = memory.text;
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.textContent = "DELETE";
-    remove.setAttribute("aria-label", "Delete memory");
-    remove.addEventListener("click", async () => {
-      remove.disabled = true;
-      try {
-        const data = await requestMemory(`?deviceId=${encodeURIComponent(deviceId)}`, {
-          method: "DELETE",
-          body: JSON.stringify({ id: memory.id })
-        });
-        savedMemories = data.memories || [];
-        renderMemories();
-      } catch (error) {
-        remove.disabled = false;
-        addMessage(`I couldn't delete that memory: ${error.message}`, "assistant");
-      }
-    });
-    row.append(text, remove);
-    memoryList.append(row);
-  });
-}
-
-async function loadMemories() {
-  try {
-    const data = await requestMemory(`?deviceId=${encodeURIComponent(deviceId)}`);
-    savedMemories = data.memories || [];
-    renderMemories();
-  } catch (error) {
-    memoryList.textContent = "Memory is temporarily unavailable. Please refresh.";
-    memoryCount.textContent = "OFFLINE";
-  }
-}
-
-memoryForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  const memory = memoryInput.value.trim();
-  if (!memory) return;
-  const saveButton = memoryForm.querySelector("button");
-  saveButton.disabled = true;
-  try {
-    const data = await requestMemory(`?deviceId=${encodeURIComponent(deviceId)}`, {
-      method: "POST",
-      body: JSON.stringify({ memory })
-    });
-    savedMemories = data.memories || [];
-    renderMemories();
-    memoryInput.value = "";
-    addMessage(data.message || "Memory saved. I'll use it when relevant in future chats on this device.", "assistant");
-  } catch (error) {
-    addMessage(`I couldn't save that memory: ${error.message}`, "assistant");
-  } finally {
-    saveButton.disabled = false;
-  }
-});
 
 async function sendMessage(message) {
   const clean = message.trim();
@@ -419,4 +333,3 @@ if (savedRate && document.querySelector("#voice-rate")) document.querySelector("
 document.querySelector("#voice-rate")?.addEventListener("change", event => localStorage.setItem("deceesphere_voice_rate", event.target.value));
 loadSpeechVoices();
 if ("speechSynthesis" in window) window.speechSynthesis.addEventListener?.("voiceschanged", loadSpeechVoices);
-loadMemories();
